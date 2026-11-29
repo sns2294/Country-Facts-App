@@ -134,9 +134,11 @@ export function quizAnswerSlide(q, fact) {
 //   - a capital dot never shows without its name: the name is added next to it where it fits, otherwise the dot is hidden.
 // Capital names come from the country data (single-city capitals only), keyed by the alpha-3 code on the land under the dot.
 const CAPITALS = JSON.stringify(Object.fromEntries(all.filter((c) => c.capital && !/[,/]/.test(c.capital)).map((c) => [c.alpha3Code, c.capital])));
+// Country names (upper case, as the maps print them), keyed the same way, for the pass that labels every country mostly in the frame.
+const NAMES = JSON.stringify(Object.fromEntries(all.map((c) => [c.alpha3Code, nameOf(c).toUpperCase()])));
 const FIT_LABELS = () => `<script>
 (function () {
-  const CAPITALS = ${CAPITALS};
+  const CAPITALS = ${CAPITALS}, NAMES = ${NAMES};
   const panel = document.querySelector(".panel").getBoundingClientRect(), M = 10;
   const L = panel.left + M, R = panel.right - M, T = panel.top + M, B = panel.bottom - M;
   const svg = document.querySelector(".map-svg"), dots = [...svg.querySelectorAll(".capitals circle")], lands = [...svg.querySelectorAll("path.c")];
@@ -278,6 +280,63 @@ const FIT_LABELS = () => `<script>
     cutLog.push({ at: [Math.round(r.left), Math.round(r.top)], name: next && next.matches("text.capname") ? next.textContent : null });
   }
   document.documentElement.dataset.cutDots = JSON.stringify(cutLog);
+  // Every country mostly in the frame carries its name. A name the fitting above hid, or that the map never had at
+  // this crop (JORDAN under the Levant crop), is set again: the largest size (60px down to 30px) at the open spot nearest the middle of the
+  // part of the country that shows, where the whole name sits inside that country, clear of lakes, other names, dots and the frame edge.
+  const addedLog = [];
+  {
+    const ctm = svg.getScreenCTM(), k = ctm.a, inv = ctm.inverse();
+    const toSvg = (x, y) => new DOMPoint(x, y).matrixTransform(inv), toScr = (x, y) => new DOMPoint(x, y).matrixTransform(ctm);
+    const f0 = toSvg(L, T), f1 = toSvg(R, B), inFrame = (x, y) => x >= f0.x && x <= f1.x && y >= f0.y && y <= f1.y;
+    const lakePaths = [...svg.querySelectorAll(".lakes path")], inLake = (p) => lakePaths.some((l) => l.isPointInFill(p));
+    const labelled = new Set();
+    for (const t of svg.querySelectorAll("text.country")) { const r = shown(t); if (r && visible(r)) { const l = landAt(centre(t)); if (l) labelled.add(l); } }
+    const host = (svg.querySelector("text.lbl.country") || {}).parentNode || svg;
+    for (const land of lands) {
+      const code = land.dataset.code;
+      if (!code || !NAMES[code] || labelled.has(land) || land.classList.contains("ctx")) continue;
+      const bb = land.getBBox(), n = 40, pts = [];
+      let total = 0;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        const p = new DOMPoint(bb.x + (i + 0.5) * bb.width / n, bb.y + (j + 0.5) * bb.height / n);
+        if (!land.isPointInFill(p)) continue;
+        total++;
+        if (inFrame(p.x, p.y)) pts.push(p);
+      }
+      // Mostly in the frame: over half the country shows, or what shows is a big part of the frame (Jordan's far south is cut off, yet its north fills a quarter of it).
+      const frameShare = pts.length * (bb.width * bb.height / (n * n)) / ((f1.x - f0.x) * (f1.y - f0.y));
+      if (!total || (pts.length / total <= 0.5 && frameShare < 0.1)) continue;
+      const mx = pts.reduce((a, p) => a + p.x, 0) / pts.length, my = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("class", "lbl country"); t.textContent = NAMES[code]; t.dataset.added = NAMES[code];
+      host.appendChild(t);
+      const others = [...svg.querySelectorAll("text")].filter((o) => o !== t && shown(o)).map((o) => o.getBoundingClientRect())
+        .concat(dots.filter((d) => d.style.display !== "none").map((d) => d.getBoundingClientRect()));
+      let best = null;
+      for (const px of [60, 52, 44, 36, 30]) {
+        const fs = px / k;
+        t.setAttribute("font-size", fs); t.setAttribute("dy", fs * 0.36); t.setAttribute("transform", "translate(0 0)");
+        const bx = t.getBBox(), w = bx.width + 8 / k, h = bx.height + 8 / k, ox = bx.x + bx.width / 2, oy = bx.y + bx.height / 2;
+        for (const p of pts) {
+          const rect = { x0: p.x - w / 2, y0: p.y - h / 2, x1: p.x + w / 2, y1: p.y + h / 2 };
+          if (!inFrame(rect.x0, rect.y0) || !inFrame(rect.x1, rect.y1)) continue;
+          let ok = true;
+          for (let i = 0; ok && i <= 8; i++) for (let j = 0; ok && j <= 2; j++) {
+            const q = new DOMPoint(rect.x0 + (rect.x1 - rect.x0) * i / 8, rect.y0 + (rect.y1 - rect.y0) * j / 2);
+            if (!land.isPointInFill(q) || inLake(q)) ok = false;
+          }
+          if (!ok) continue;
+          const a = toScr(rect.x0, rect.y0), b = toScr(rect.x1, rect.y1), box = { left: a.x, right: b.x, top: a.y, bottom: b.y };
+          if (others.some((o) => touches(box, o))) continue;
+          const d = Math.hypot(p.x - mx, p.y - my);
+          if (!best || d < best.d) best = { d, x: p.x - ox, y: p.y - oy };
+        }
+        if (best) { t.setAttribute("transform", "translate(" + best.x + " " + best.y + ")"); addedLog.push({ name: NAMES[code], px }); break; }
+      }
+      if (!best) t.remove();
+    }
+  }
+  document.documentElement.dataset.addedLabels = JSON.stringify(addedLog);
 })();
 </script>`;
 

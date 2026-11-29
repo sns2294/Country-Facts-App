@@ -1,5 +1,6 @@
 // How each map becomes a carousel: slide 1 is the map cropped tight to the 4:5 frame, then zoomed sections where the labels are readable on a phone.
 // Positions are fractions of the map's own viewBox: cx, cy = the centre, w = the width shown (the height follows from the frame's shape).
+// `inset: true` shows the map's inset (the Levant) full-frame, cx, cy and w then being fractions of the inset's own viewBox.
 // `whole: true` shows the whole map (used where cropping would cut an inset or too much of a tall map). Edit here to change a crop.
 export const VIEWS = {
   europe: { start: { cx: 0.47, cy: 0.5, w: 0.78 }, sections: [
@@ -15,7 +16,7 @@ export const VIEWS = {
   "middle-east": { start: { whole: true }, sections: [
     { name: "Turkey, Iraq and Iran", cx: 0.6, cy: 0.28, w: 0.62 },
     { name: "The Arabian Peninsula", cx: 0.6, cy: 0.62, w: 0.6 },
-    { name: "The Levant", cx: 0.23, cy: 0.78, w: 0.46 },
+    { name: "The Levant", inset: true, cx: 0.5, cy: 0.31, w: 1 },
   ] },
   "central-asia": { start: { cx: 0.5, cy: 0.5, w: 0.84 }, sections: [
     { name: "Uzbekistan and Turkmenistan", cx: 0.42, cy: 0.6, w: 0.5 },

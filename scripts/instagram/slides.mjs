@@ -179,6 +179,28 @@ const FIT_LABELS = () => `<script>
       if (!isCountry) for (const d of dots) { const c = d.getBoundingClientRect(); if (c.right > r.left - 16 && c.left < r.right + 16 && c.bottom > r.top - 16 && c.top < r.bottom + 16) d.style.display = "none"; }
     }
   }
+  // A country name must not sit against a lake (Lake Tuz beside TURKEY): a name whose box comes within 14px of a lake is slid sideways, then up
+  // or down, by the smallest move that clears every lake, stays in the frame and in its own country, and touches no other label.
+  const lakeBoxes = () => [...svg.querySelectorAll(".lakes path")].map((l) => l.getBoundingClientRect()).filter((b) => b.width && visible(b));
+  const nearLake = (b, lakes) => lakes.some((l) => b.left < l.right + 14 && b.right > l.left - 14 && b.top < l.bottom + 14 && b.bottom > l.top - 14);
+  const lakes = lakeBoxes();
+  for (const t of texts) {
+    if (!/country/.test(t.getAttribute("class") || "")) continue;
+    const r = shown(t);
+    if (!r || !visible(r) || !nearLake(r, lakes)) continue;
+    const k = t.parentNode.getScreenCTM().a, from = centre(t), land = landAt(from);
+    const tries = [];
+    for (let dx = -200; dx <= 200; dx += 6) for (let dy = -36; dy <= 36; dy += 6) tries.push([dx, dy]);
+    tries.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+    for (const [dx, dy] of tries) {
+      const m = { left: r.left + dx, right: r.right + dx, top: r.top + dy, bottom: r.bottom + dy };
+      if (m.left < L || m.right > R || m.top < T || m.bottom > B || nearLake(m, lakes)) continue;
+      const inLand = !land || [0, -1, 1].every((f) => land.isPointInFill(new DOMPoint(from.x + (dx + f * r.width / 2) / k, from.y + dy / k)));
+      if (!inLand || texts.some((o) => o !== t && shown(o) && touches(m, o.getBoundingClientRect())) || dots.some((d) => d.style.display !== "none" && touches(m, d.getBoundingClientRect()))) continue;
+      t.setAttribute("transform", "translate(" + dx / k + " " + dy / k + ") " + (t.getAttribute("transform") || ""));
+      break;
+    }
+  }
   // A sea name with any letter lying under land is hidden too: it would read as a broken word.
   for (const t of svg.querySelectorAll("text.sea")) {
     if (!shown(t)) continue;
@@ -259,8 +281,19 @@ const FIT_LABELS = () => `<script>
 })();
 </script>`;
 
+// A map's inset (the Levant on the Middle East map) is a complete map of its own, drawn in its own units. A section with `inset: true` shows
+// that inset full-frame: the nested map becomes the whole map, so no box, header or border and none of the main map around it.
+function insetMap(svg) {
+  const open = svg.match(/<svg x="[\d.]+" y="[\d.]+" width="([\d.]+)" height="([\d.]+)" viewBox="0 0 [\d.]+ [\d.]+">/);
+  if (!open) throw new Error("This map has no inset to enlarge");
+  const start = open.index + open[0].length, end = svg.indexOf("</svg>", start);
+  const defs = (svg.match(/<defs>[\s\S]*?<\/defs>/) || [""])[0].replace(/<clipPath[\s\S]*?<\/clipPath>/, "");
+  return `<svg class="map-svg" viewBox="0 0 ${open[1]} ${open[2]}" xmlns="http://www.w3.org/2000/svg">${defs}${svg.slice(start, end)}</svg>`;
+}
+
 // One slide of a map carousel: the map cropped to `view` (see sections.mjs) in a panel right under the title.
 export function mapSlide(title, kicker, svg, ocean, view, counter) {
+  if (view.inset) svg = insetMap(svg);
   const [, vw, vh] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).map(Number);
   const twoLines = title.length > 18;
   let top = twoLines ? 345 : 295;

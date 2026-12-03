@@ -289,12 +289,12 @@ export function hashtags(specific = []) {
 // The countries with a country/<slug>/details/ page, each with the title of its political map and a hook that uses only what the page's
 // own density caption says (re-read the page before changing one).
 export const DETAIL_COUNTRIES = [
-  { slug: "germany", code: "DEU", political: "States and capitals", tag: "Germany", hook: "Germany’s densest places are its largest cities and the built-up land around them, at 2,500 or more people per square kilometer." },
-  { slug: "italy", code: "ITA", political: "Regions and capitals", tag: "Italy", hook: "Italy’s most crowded land is the Po plain around Milan and the coastal cities of Campania and Lazio." },
-  { slug: "brazil", code: "BRA", political: "States and capitals", tag: "Brazil", hook: "Most of Brazil’s interior and the Amazon basin are thinly settled; the densest areas lie along the Atlantic coast." },
-  { slug: "mexico", code: "MEX", political: "States and capitals", tag: "Mexico", hook: "Mexico’s densest area is the central highlands around Mexico City, Puebla and Guadalajara." },
-  { slug: "canada", code: "CAN", political: "Provinces and territories", tag: "Canada", hook: "Nearly all of Canada falls in the lowest density class: its people live in a belt along the southern border." },
-  { slug: "australia", code: "AUS", political: "States and territories", tag: "Australia", hook: "Australia’s people live along the east and southeast coasts and around Perth and Adelaide; the interior and the north are the emptiest." },
+  { slug: "germany", unit: "states", code: "DEU", political: "States and capitals", tag: "Germany", hook: "In Germany’s biggest cities, 2,500 or more people share every square kilometer, and the crowding spills into the built-up land around them." },
+  { slug: "italy", unit: "regions", code: "ITA", political: "Regions and capitals", tag: "Italy", hook: "Italy’s people pile into the Po plain around Milan and the coastal cities of Campania and Lazio." },
+  { slug: "brazil", unit: "states", code: "BRA", political: "States and capitals", tag: "Brazil", hook: "Most of Brazil’s interior and the Amazon basin is thinly settled; the crowds are along the Atlantic coast." },
+  { slug: "mexico", unit: "states", code: "MEX", political: "States and capitals", tag: "Mexico", hook: "Mexico’s people cluster in the central highlands around Mexico City, Puebla and Guadalajara, while much of the north and Baja California have far fewer." },
+  { slug: "canada", unit: "provinces", code: "CAN", political: "Provinces and territories", tag: "Canada", hook: "Canada is the second-largest country in the world, but nearly all of its people live in a thin belt along the US border." },
+  { slug: "australia", unit: "states", code: "AUS", political: "States and territories", tag: "Australia", hook: "Australia’s people hug the east and southeast coasts and the cities of Perth and Adelaide; the interior and the north have the fewest." },
 ];
 export function detailMaps(slug) {
   const html = read(`country/${slug}/details/index.html`);

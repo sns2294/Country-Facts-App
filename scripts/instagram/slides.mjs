@@ -395,23 +395,71 @@ export function renderSlides(slides) {
 
 // ---- detail maps (the maps on country/<slug>/details/) ----
 // The detail page's own SVG is used as it is (same CSS, dark theme), with the page's shared <defs> and the raster mapped to a data URI.
-// The map already fills its own viewBox (cropped to the country), so it is scaled to the slide; the legend is enlarged in place.
+// The map already fills its own viewBox (cropped to the country), so it is scaled to the slide, as large as the header and footer allow.
+// For a phone the legend and the city, capital, subdivision and landform labels are enlarged (LABEL_SCALE), and then a collision pass runs:
+// labels are placed in order of importance and one that would touch a more important one (or the frame) is dropped, with its marker.
+// Importance, high to low: subdivision names, national capital, subdivision capitals, landforms, other country names, minor cities,
+// sea, lake and river names. Subdivision names are never dropped (one that overflows the frame is moved inside it).
 const DETAILS_CSS = read("country-details.css");
-export function detailMapSlide({ title, countryName, mapId, defs, svg, ratio, page, legendScale = 1.35 }) {
-  const maxW = 952, maxH = 930;
+const LABEL_SCALE = 1.5;
+export function detailMapSlide({ title, countryName, mapId, defs, svg, ratio, page }) {
+  const maxW = 1000, maxH = 985, bandTop = 270;
   const w = Math.min(maxW, Math.round(maxH * ratio)), h = Math.round(w / ratio);
-  const top = 300 + Math.round((maxH - h) / 2);
+  const top = bandTop + Math.round((maxH - h) * 0.35); // a little closer to the header than the footer
+  // The legend is enlarged for the map's scale on the slide (so its text is the same size on every country), within limits.
+  const legendScale = Math.min(1.7, Math.max(1.3, (1.35 * 952) / w));
   const body = `
-<div style="position:absolute;left:64px;right:64px;top:140px"><div class="kicker">${esc(countryName)}</div><h1 style="font-size:78px;margin-top:10px">${esc(title)}</h1></div>
+<div style="position:absolute;left:64px;right:64px;top:128px"><div class="kicker">${esc(countryName)}</div><h1 style="font-size:78px;margin-top:8px">${esc(title)}</h1></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs}</defs></svg>
-<main class="maps-page details-page"><section id="map-${mapId}"><div class="panel" style="left:${(W - w) / 2}px;top:${top}px;width:${w}px;height:${h}px;background:#0f2233">${svg}</div></section></main>`;
+<main class="maps-page details-page"><section id="map-${mapId}"><div class="panel" id="panel" style="left:${(W - w) / 2}px;top:${top}px;width:${w}px;height:${h}px;background:#0f2233">${svg}</div></section></main>`;
   const css = `${DETAILS_CSS}
 .maps-page{padding:0;margin:0;background:none}.details-page .map-svg{display:block;width:100%;height:100%}`;
   const script = `<script>
-const L=document.querySelector(".map-svg .legend");
-if(L){const s=${legendScale},svg=L.ownerSVGElement,vb=svg.viewBox.baseVal,m=/translate\\(([-\\d.]+)[ ,]+([-\\d.]+)\\)/.exec(L.getAttribute("transform")),tx=+m[1],ty=+m[2],b=L.getBBox();
+(function(){
+const SVGNS="http://www.w3.org/2000/svg",K=${LABEL_SCALE},LS=${legendScale};
+const svg=document.querySelector(".map-svg"),panel=document.getElementById("panel").getBoundingClientRect();
+const L=svg.querySelector(".legend");
+if(L){const vb=svg.viewBox.baseVal,m=/translate\\(([-\\d.]+)[ ,]+([-\\d.]+)\\)/.exec(L.getAttribute("transform")),tx=+m[1],ty=+m[2],b=L.getBBox();
  const px=tx+b.x+b.width/2>vb.width/2?tx+b.x+b.width:tx+b.x,py=ty+b.y+b.height/2>vb.height/2?ty+b.y+b.height:ty+b.y;
- L.setAttribute("transform","translate("+(px-(px-tx)*s)+" "+(py-(py-ty)*s)+") scale("+s+")")}
+ L.setAttribute("transform","translate("+(px-(px-tx)*LS)+" "+(py-(py-ty)*LS)+") scale("+LS+")")}
+// Enlarge a text about its anchor point (its start, middle or end edge, at mid-height), in its own coordinates.
+function grow(t,k){const b=t.getBBox(),a=t.getAttribute("text-anchor")||getComputedStyle(t).textAnchor,ax=a==="end"?b.x+b.width:a==="middle"?b.x+b.width/2:b.x,ay=b.y+b.height/2;
+ t.setAttribute("transform",((t.getAttribute("transform")||"")+" translate("+ax+" "+ay+") scale("+k+") translate("+(-ax)+" "+(-ay)+")").trim())}
+const items=[];
+const add=(el,pri,marker,never)=>items.push({el,pri,marker,never});
+svg.querySelectorAll("text.state-lbl").forEach(t=>{grow(t,K);add(t,100,null,true)});
+svg.querySelectorAll("text.range").forEach(t=>{grow(t,K);add(t,60)});
+// capital names pair with the markers in the same order (the page draws them in step); the marker kind sets the importance
+const caps=svg.querySelector("g.capitals");
+if(caps){const names=[...caps.querySelectorAll("text.capname")],marks=[...caps.querySelectorAll("circle.cap,circle.city,rect.city")];
+ names.forEach((t,i)=>{const mk=marks.length===names.length?marks[i]:null,c=mk?mk.getAttribute("class"):"city";
+  grow(t,K);add(t,/\\bcap\\b/.test(c)?90:/\\bsc\\b/.test(c)?70:10,mk)})}
+svg.querySelectorAll("g.ctx-capitals text.capname").forEach(t=>{grow(t,K);add(t,10)});
+svg.querySelectorAll("text.lbl.context").forEach(t=>add(t,55));
+svg.querySelectorAll("g.seas text,g.lake-names text,text.river-name").forEach(t=>add(t,8));
+const fixed=[];svg.querySelectorAll(".legend,.scalebar").forEach(e=>fixed.push(e.getBoundingClientRect()));
+const kept=[],pad=1.5,edge=6,sc=panel.width/svg.viewBox.baseVal.width;
+const hit=(a,b)=>a.left<b.right+pad&&a.right>b.left-pad&&a.top<b.bottom+pad&&a.bottom>b.top-pad;
+const hide=(it)=>{it.el.style.display="none";if(it.marker)it.marker.style.display="none"};
+const inside=(r)=>r.left>=panel.left+edge&&r.right<=panel.right-edge&&r.top>=panel.top+edge&&r.bottom<=panel.bottom-edge;
+items.sort((a,b)=>b.pri-a.pri);
+const dropped=[];
+for(const it of items){const base=it.el.getAttribute("transform")||"",r0=it.el.getBoundingClientRect();
+ if(!r0.width)continue;
+ const anchor=getComputedStyle(it.el).textAnchor,side=(anchor==="end"?1:-1)*(r0.width+14),hh=r0.height*0.8;
+ // where the label may go: where it is, then across its marker, above or below it
+ const tries=[[0,0],[side,0],[0,-hh],[0,hh],[side,-hh],[side,hh]];
+ let placed=null;
+ for(const [dx,dy] of tries){it.el.setAttribute("transform",dx||dy?("translate("+dx/sc+" "+dy/sc+") "+base).trim():base);
+  const r=it.el.getBoundingClientRect();
+  if(it.never){// a subdivision name stays: slide it inside the frame if it crosses
+   const ex=r.left<panel.left+edge?panel.left+edge-r.left:r.right>panel.right-edge?panel.right-edge-r.right:0,ey=r.top<panel.top+edge?panel.top+edge-r.top:r.bottom>panel.bottom-edge?panel.bottom-edge-r.bottom:0;
+   if(ex||ey)it.el.setAttribute("transform","translate("+ex/sc+" "+ey/sc+") "+base);placed=it.el.getBoundingClientRect();break}
+  if(inside(r)&&!fixed.some(f=>hit(r,f))&&!kept.some(k=>hit(r,k))){placed=r;break}}
+ if(!placed){it.el.setAttribute("transform",base);hide(it);dropped.push(it.el.textContent);continue}
+ kept.push(placed);if(it.marker)kept.push(it.marker.getBoundingClientRect())}
+document.documentElement.setAttribute("data-dropped",JSON.stringify(dropped));
+})();
 </script>`;
   return `${frame(body, { page, css, mapsCss: true })}${script}`;
 }

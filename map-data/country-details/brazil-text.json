@@ -1,0 +1,53 @@
+{
+  "description": "Brazil in more detail: a political map of its 26 states and the Federal District, a topographic map, a population density map and a short sourced profile.",
+  "lede": "Three maps of Brazil and a short profile, with a numbered source for each figure and date.",
+  "maps": {
+    "political": "Brazil's 26 states and the Federal District, each in its own color. The large circle is Brasília, the national capital and the capital of the Federal District; diamonds mark the 26 state capitals; small dots mark the remaining cities whose urban area has 2 million or more people. Names too long for a small state are shortened to its two-letter code.",
+    "topography": "Elevation, shaded by relief. The north is mostly flat to rolling lowlands; hills and mountains rise in the east and south, behind a narrow coastal belt along the Atlantic.[[1]]",
+    "density": "Estimated people per square kilometer, in 1 km cells. Most of the interior and the Amazon basin falls in the lowest classes; the densest areas lie along the Atlantic coast, around São Paulo, Rio de Janeiro and the cities of the northeast."
+  },
+  "heading": "About Brazil",
+  "paragraphs": [
+    "Brazil is a federal presidential republic on the Atlantic coast of eastern South America, with its capital in Brasília.[[1]] It is the largest country in South America and in the Southern Hemisphere, with about 212.8 million people[[2]] on roughly 8.5 million square kilometers.[[1]] The north is mostly flat to rolling lowlands, with plains, hills, mountains and a narrow coastal belt elsewhere, and the highest point, Pico da Neblina, rises to 2,994 meters.[[1]]",
+    "Portuguese explorers landed in Brazil on 22 April 1500,[[3]] and after more than three centuries of Portuguese rule the country gained independence in 1822.[[1]] Slavery was abolished in 1888, and the military proclaimed a republic in 1889.[[1]] Getúlio Vargas governed from 1930 to 1945, democratic rule returned until a coup in 1964, and the military regime lasted until 1985.[[1]] Brasília, founded in 1960, replaced Rio de Janeiro as the capital,[[4]] and the present constitution dates from 1988.[[1]]",
+    "Brazil has the largest economy in Latin America,[[1]] with industries that include iron ore, steel, chemicals, aircraft and motor vehicles, and crops led by sugarcane, soybeans and maize.[[1]] Its largest urban areas are São Paulo, Rio de Janeiro, Belo Horizonte and Brasília,[[1]] and Portuguese is the official language.[[1]] Brazilian culture is known for Carnival, a festival held in the days before Lent,[[6]] and for music such as samba.[[5]]"
+  ],
+  "sources": [
+    {
+      "title": "CIA, The World Factbook (2025 edition): Brazil",
+      "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/south-america/br.json",
+      "accessed": "2 December 2026",
+      "note": "The data was read from the factbook.json archive (a public copy of the Factbook's data, 2025 estimates), because the CIA's own Brazil page (https://www.cia.gov/the-world-factbook/countries/brazil/) now opens with a notice that the Factbook is being retired."
+    },
+    {
+      "title": "World Bank, Population, total (SP.POP.TOTL), Brazil",
+      "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BR",
+      "accessed": "2 December 2026",
+      "note": "The value for 2025, 212,812,405 (the figure on Brazil's Country Facts page), was read from the World Bank's data API (https://api.worldbank.org/v2/country/BRA/indicator/SP.POP.TOTL?format=json&mrnev=1)."
+    },
+    {
+      "title": "Wikipedia, History of Brazil",
+      "url": "https://en.wikipedia.org/wiki/History_of_Brazil",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    },
+    {
+      "title": "Wikipedia, Brasília",
+      "url": "https://en.wikipedia.org/wiki/Bras%C3%ADlia",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    },
+    {
+      "title": "Wikipedia, Culture of Brazil",
+      "url": "https://en.wikipedia.org/wiki/Culture_of_Brazil",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    },
+    {
+      "title": "Wikipedia, Brazilian Carnival",
+      "url": "https://en.wikipedia.org/wiki/Carnival_in_Brazil",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    }
+  ]
+}

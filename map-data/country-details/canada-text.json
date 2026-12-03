@@ -1,0 +1,41 @@
+{
+  "description": "Canada in more detail: a political map of its ten provinces and three territories, a topographic map, a population density map and a short sourced profile.",
+  "lede": "Three maps of Canada and a short profile, with a numbered source for each figure and date.",
+  "maps": {
+    "political": "Canada's ten provinces and three territories, each in its own color. The large circle is Ottawa, the national capital; diamonds mark the 13 provincial and territorial capitals; small dots mark the remaining cities whose urban area has 500,000 or more people. Names too long for a small province are shortened to its code.",
+    "topography": "Elevation, shaded by relief. Mountains rise along the Pacific coast and in the west, plains and the low Canadian Shield spread across the center and around Hudson Bay, and the Arctic islands and the Appalachians fill the north and east.",
+    "density": "Estimated people per square kilometer, in 1 km cells. Nearly all of the country falls in the lowest class; the populated areas form a belt along the southern border, densest in the Great Lakes–St. Lawrence lowlands and around Vancouver, Calgary and Edmonton.[[1]]"
+  },
+  "heading": "About Canada",
+  "paragraphs": [
+    "Canada is a federal parliamentary democracy and constitutional monarchy in northern North America, with its capital in Ottawa.[[1]] It has ten provinces and three territories[[3]] and coasts on the Atlantic, Pacific and Arctic oceans.[[1]] About 41.7 million people live there,[[2]] on roughly 9.98 million square kilometers, which makes Canada the second-largest country in the world after Russia.[[1]] The terrain is mostly plains with mountains in the west and lowlands in the southeast, and the highest point is Mount Logan, at 5,959 meters.[[1]]",
+    "Indigenous peoples have lived in the lands of present-day Canada for millennia.[[3]] Jacques Cartier claimed the region for France in 1534, and France ceded nearly all its North American possessions to Great Britain in 1763.[[3]] In 1867 the Province of Canada, New Brunswick and Nova Scotia joined in Confederation as a self-governing dominion, and other parts of British North America followed, ending with Newfoundland and Labrador in 1949.[[3]] The Statute of Westminster in 1931 recognized Canada as co-equal with the United Kingdom, and patriating the constitution in 1982 ended its legal dependence on the British parliament.[[3]]",
+    "Canada has a high-income economy and is the second-largest trading partner of the United States, with timber, oil and gas among its key industries.[[1]] Its largest urban areas are Toronto, Montreal and Vancouver,[[1]] and English and French are the official languages.[[1]] Hockey and lacrosse are among the country's prominent symbols.[[4]]"
+  ],
+  "sources": [
+    {
+      "title": "CIA, The World Factbook (2025 edition): Canada",
+      "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/north-america/ca.json",
+      "accessed": "2 December 2026",
+      "note": "The data was read from the factbook.json archive (a public copy of the Factbook's data, 2025 estimates), because the CIA's own Canada page (https://www.cia.gov/the-world-factbook/countries/canada/) now opens with a notice that the Factbook is being retired."
+    },
+    {
+      "title": "World Bank, Population, total (SP.POP.TOTL), Canada",
+      "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CA",
+      "accessed": "2 December 2026",
+      "note": "The value for 2025, 41,651,653 (the figure on Canada's Country Facts page), was read from the World Bank's data API (https://api.worldbank.org/v2/country/CAN/indicator/SP.POP.TOTL?format=json&mrnev=1)."
+    },
+    {
+      "title": "Wikipedia, History of Canada",
+      "url": "https://en.wikipedia.org/wiki/History_of_Canada",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    },
+    {
+      "title": "Wikipedia, Culture of Canada",
+      "url": "https://en.wikipedia.org/wiki/Culture_of_Canada",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    }
+  ]
+}

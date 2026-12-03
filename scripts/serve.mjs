@@ -22,6 +22,7 @@ const TYPES = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".webp": "image/webp", // without this, browsers that check the type refuse to draw a .webp inside an SVG <image> (the detail-page maps)
   ".ico": "image/x-icon",
 };
 
@@ -40,7 +41,13 @@ http
       res.writeHead(403, headers).end("Forbidden");
       return;
     }
-    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
+    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
+      if (!rel.endsWith("/")) { // like GitHub Pages: /country/germany/details -> /country/germany/details/, so relative paths resolve
+        res.writeHead(301, { ...headers, Location: rel + "/" + new URL(req.url, "http://localhost").search }).end();
+        return;
+      }
+      file = path.join(file, "index.html");
+    }
     fs.readFile(file, (err, data) => {
       if (err) {
         res.writeHead(404, { ...headers, "Content-Type": "text/plain" }).end("Not found");

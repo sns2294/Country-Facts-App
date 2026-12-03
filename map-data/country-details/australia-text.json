@@ -1,0 +1,41 @@
+{
+  "description": "Australia in more detail: a political map of its six states and two territories, a topographic map, a population density map and a short sourced profile.",
+  "lede": "Three maps of Australia and a short profile, with a numbered source for each figure and date.",
+  "maps": {
+    "political": "Australia's six states and two mainland territories, each in its own color. The large circle is Canberra, the national capital and the capital of the Australian Capital Territory; diamonds mark the six state capitals and Darwin; small dots mark the remaining cities whose urban area has 500,000 or more people. Names too long for a small state or territory are shortened to its code. The map shows the mainland and Tasmania only.",
+    "topography": "Elevation, shaded by relief. Most of the country is a low plateau with deserts; the Great Dividing Range runs along the east coast, and the lowest point is Lake Eyre, 15 meters below sea level.[[1]]",
+    "density": "Estimated people per square kilometer, in 1 km cells. The population is concentrated along the east and southeast coasts and around Perth and Adelaide; the interior and the north fall in the lowest class."
+  },
+  "heading": "About Australia",
+  "paragraphs": [
+    "Australia is a federal parliamentary democracy and constitutional monarchy, with its capital in Canberra, on the continent between the Indian Ocean and the South Pacific Ocean.[[1]] About 27.6 million people live there,[[2]] on roughly 7.7 million square kilometers, which makes it the sixth-largest country and the largest without land borders.[[1]] The terrain is mostly a low plateau with deserts and a fertile plain in the southeast, and the Great Dividing Range runs along the east.[[1]]",
+    "Aboriginal Australians arrived on the continent at least 60,000 years ago.[[1]] In 1770 James Cook claimed the east coast for Great Britain, and the First Fleet reached Sydney Cove in January 1788 to found a penal colony.[[3]] Gold rushes and agriculture brought prosperity, and the six colonies united as the Commonwealth of Australia on 1 January 1901.[[3]] A 1967 referendum changed the constitution to include all Aboriginal Australians in the census,[[3]] and the Australia Act 1986 removed the last links between the British Parliament and the Australian states.[[3]]",
+    "Australia has a high-income, globally integrated economy with strong mining, manufacturing and service sectors,[[1]] and its industries include food processing, chemicals and steel.[[1]] Its largest urban areas are Melbourne, Sydney, Brisbane, Perth and Adelaide,[[1]] and English is the most widely spoken language.[[1]] Aboriginal rock art is described as the oldest continuous art tradition in the world.[[4]]"
+  ],
+  "sources": [
+    {
+      "title": "CIA, The World Factbook (2025 edition): Australia",
+      "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/australia-oceania/as.json",
+      "accessed": "2 December 2026",
+      "note": "The data was read from the factbook.json archive (a public copy of the Factbook's data, 2025 estimates), because the CIA's own Australia page (https://www.cia.gov/the-world-factbook/countries/australia/) now opens with a notice that the Factbook is being retired."
+    },
+    {
+      "title": "World Bank, Population, total (SP.POP.TOTL), Australia",
+      "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=AU",
+      "accessed": "2 December 2026",
+      "note": "The value for 2025, 27,614,411 (the figure on Australia's Country Facts page), was read from the World Bank's data API (https://api.worldbank.org/v2/country/AUS/indicator/SP.POP.TOTL?format=json&mrnev=1)."
+    },
+    {
+      "title": "Wikipedia, History of Australia",
+      "url": "https://en.wikipedia.org/wiki/History_of_Australia",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    },
+    {
+      "title": "Wikipedia, Culture of Australia",
+      "url": "https://en.wikipedia.org/wiki/Culture_of_Australia",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    }
+  ]
+}

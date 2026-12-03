@@ -28,6 +28,7 @@ const pages = [
   "maps/index.html",
   ...subdirs("maps", ["thumbs"]).map((d) => `maps/${d}/index.html`),
   ...subdirs("country").map((d) => `country/${d}/index.html`),
+  ...subdirs("country").map((d) => `country/${d}/details/index.html`), // the "in more detail" pilot pages (noindex, not in the sitemap)
 ].filter((p) => fs.existsSync(path.join(ROOT, p)));
 
 // ---- internal links ----

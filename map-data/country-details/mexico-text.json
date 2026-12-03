@@ -1,0 +1,47 @@
+{
+  "description": "Mexico in more detail: a political map of its 31 states and Mexico City, a topographic map, a population density map and a short sourced profile.",
+  "lede": "Three maps of Mexico and a short profile, with a numbered source for each figure and date.",
+  "maps": {
+    "political": "Mexico's 31 states and Mexico City, each in its own color. The large circle is Mexico City, the national capital and the capital of its own entity; diamonds mark the 31 state capitals; small dots mark the remaining cities whose urban area has 1 million or more people. Names too long for a small state are shortened to its code.",
+    "topography": "Elevation, shaded by relief. High, rugged mountains and high plateaus fill the interior, with low coastal plains on both sides and desert in the north.[[1]]",
+    "density": "Estimated people per square kilometer, in 1 km cells. The densest area is the central highlands around Mexico City, Puebla and Guadalajara; much of the north and the Baja California peninsula falls in the lowest classes."
+  },
+  "heading": "About Mexico",
+  "paragraphs": [
+    "Mexico is a federal presidential republic in North America, between the United States to the north and Guatemala and Belize to the south, with its capital in Mexico City.[[1]] About 131.9 million people live there,[[2]] on roughly 1.96 million square kilometers.[[1]] The terrain combines high, rugged mountains, high plateaus, desert and low coastal plains, and the highest point is the volcano Pico de Orizaba, at 5,636 meters.[[1]]",
+    "Advanced civilizations, among them the Olmec, Maya and Aztec, arose in what is now Mexico before Spain conquered it in the early 16th century; the Aztec capital Tenochtitlan fell in 1521.[[1]][[3]] Mexico was administered as the Viceroyalty of New Spain for three centuries,[[1]] and its war of independence began on 16 September 1810 and led to independence in 1821.[[3]] The Mexican–American War of 1846–1848 ended with the Treaty of Guadalupe Hidalgo in 1848, by which Mexico ceded about 55 percent of its pre-war territorial claims to the United States.[[5]] The Revolution began in 1910, and the constitution of 1917 still governs the country.[[3]] In 2000 an opposition candidate won the presidency for the first time since the Revolution.[[1]]",
+    "Mexico has an upper-middle-income economy closely tied to the United States through trade and nearshore manufacturing,[[1]] with industries such as motor vehicles, petroleum, mining, food and beverages, and tourism.[[1]] Its largest urban areas are Mexico City, Guadalajara, Monterrey and Puebla, and Spanish is the main language, with many indigenous languages also spoken.[[1]] Mexican cuisine was inscribed on UNESCO's Intangible Cultural Heritage list in 2010.[[4]]"
+  ],
+  "sources": [
+    {
+      "title": "CIA, The World Factbook (2025 edition): Mexico",
+      "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/north-america/mx.json",
+      "accessed": "2 December 2026",
+      "note": "The data was read from the factbook.json archive (a public copy of the Factbook's data, 2025 estimates), because the CIA's own Mexico page (https://www.cia.gov/the-world-factbook/countries/mexico/) now opens with a notice that the Factbook is being retired."
+    },
+    {
+      "title": "World Bank, Population, total (SP.POP.TOTL), Mexico",
+      "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MX",
+      "accessed": "2 December 2026",
+      "note": "The value for 2025, 131,946,900 (the figure on Mexico's Country Facts page), was read from the World Bank's data API (https://api.worldbank.org/v2/country/MEX/indicator/SP.POP.TOTL?format=json&mrnev=1)."
+    },
+    {
+      "title": "Wikipedia, History of Mexico",
+      "url": "https://en.wikipedia.org/wiki/History_of_Mexico",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    },
+    {
+      "title": "Wikipedia, Culture of Mexico",
+      "url": "https://en.wikipedia.org/wiki/Culture_of_Mexico",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    },
+    {
+      "title": "Wikipedia, Treaty of Guadalupe Hidalgo",
+      "url": "https://en.wikipedia.org/wiki/Treaty_of_Guadalupe_Hidalgo",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    }
+  ]
+}

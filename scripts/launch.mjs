@@ -133,6 +133,14 @@ stepRun("Launch checks: no noindex, robots.txt, sitemap.xml", () => {
   const noindexed = pages.filter((p) => /<meta name="robots" content="[^"]*noindex/i.test(read(p)));
   if (noindexed.length) problems.push(`${noindexed.length} page(s) still say noindex: ${noindexed.slice(0, 5).join(", ")}`);
   if (!/<meta name="robots" content="[^"]*noindex/i.test(read("404.html"))) problems.push("404.html lost its noindex");
+  // the beta detail pages stay noindex and out of the sitemap (they are not in `pages`, so the checks above and below ignore them)
+  const detailPages = JSON.parse(read("site.config.json")).detailPages || [];
+  for (const slug of detailPages) {
+    const f = `country/${slug}/details/index.html`;
+    if (!fs.existsSync(path.join(ROOT, f))) problems.push(`${f} is missing`);
+    else if (!/<meta name="robots" content="[^"]*noindex/i.test(read(f))) problems.push(`${f} lost its noindex`);
+    if (read("sitemap.xml").includes(`/country/${slug}/details/`)) problems.push(`sitemap.xml lists /country/${slug}/details/`);
+  }
   const base = JSON.parse(read("site.config.json")).baseUrl.replace(/\/+$/, "");
   if (!read("robots.txt").includes(`Sitemap: ${base}/sitemap.xml`)) problems.push("robots.txt does not list the sitemap");
   const locs = new Set([...read("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));

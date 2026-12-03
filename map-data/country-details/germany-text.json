@@ -1,0 +1,59 @@
+{
+  "description": "Germany in more detail: a political map, a topographic map, a population density map and a short sourced profile.",
+  "lede": "Three maps of Germany and a short profile, with a numbered source for each figure and date.",
+  "maps": {
+    "political": "Germany's 16 states, each in its own color. The large dot is Berlin, the federal capital; diamonds mark the other 15 state capitals; small dots mark the remaining cities of roughly half a million people or more. Berlin, Hamburg and Bremen are city-states, each both a city and a state.[[1]]",
+    "topography": "Elevation, shaded by relief. The lowlands of the north give way to uplands in the center and the Alps along the southern border.[[1]]",
+    "density": "Estimated people per square kilometer, in 1 km cells. The top class in the legend, 2,500 or more people per square kilometer, marks the largest cities and the built-up land around them."
+  },
+  "heading": "About Germany",
+  "paragraphs": [
+    "Germany is a federal parliamentary republic in Central Europe, with its capital in Berlin and coasts on both the North Sea and the Baltic Sea.[[1]] About 83.5 million people live there,[[2]] on a territory of roughly 357,000 square kilometers.[[1]] The land rises from lowlands in the north through uplands in the center to the Bavarian Alps in the south, where the Zugspitze, at 2,963 meters, is the highest point.[[1]]",
+    "Otto I became the first emperor of the Holy Roman Empire in 962.[[3]] The German Empire was founded in 1871, and Germany's defeat in World War I ended it in 1918;[[4]] the Weimar Republic followed.[[3]] In 1933 Adolf Hitler became chancellor, and under the Nazi regime Germany became a dictatorship.[[5]] Germany's invasion of Poland on 1 September 1939 initiated World War II in Europe.[[6]] In 1949 Germany became two states, the Federal Republic and the German Democratic Republic; the Berlin Wall fell on 9 November 1989, and Germany was reunified on 3 October 1990.[[7]]",
+    "Germany has an export-driven economy at the core of the EU and the eurozone, with key automotive, chemical, engineering, finance and green energy industries.[[1]] Its largest urban areas are Berlin, Hamburg, Munich, Cologne and Frankfurt, and German is the official language.[[1]] The country has produced figures of lasting global relevance, among them the writer Johann Wolfgang von Goethe, the philosopher Immanuel Kant and the composer Ludwig van Beethoven.[[8]]"
+  ],
+  "sources": [
+    {
+      "title": "CIA, The World Factbook (2025 edition): Germany",
+      "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/europe/gm.json",
+      "accessed": "1 December 2026",
+      "note": "The data was read from the factbook.json archive (a public copy of the Factbook's data, 2025 estimates), because the CIA's own Germany page (https://www.cia.gov/the-world-factbook/countries/germany/) now shows only a notice that the Factbook has sunset."
+    },
+    {
+      "title": "World Bank, Population, total (SP.POP.TOTL), Germany",
+      "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=DE",
+      "accessed": "1 December 2026",
+      "note": "The value for 2025, 83,491,249 (the figure on Germany's Country Facts page), was read from the World Bank's data API (https://api.worldbank.org/v2/country/DEU/indicator/SP.POP.TOTL?format=json&mrnev=1), because data.worldbank.org returned an access error to the research tool."
+    },
+    {
+      "title": "Wikipedia, History of Germany",
+      "url": "https://en.wikipedia.org/wiki/History_of_Germany",
+      "accessed": "1 December 2026"
+    },
+    {
+      "title": "Deutsches Historisches Museum, LeMO: Kaiserreich (in German)",
+      "url": "https://www.dhm.de/lemo/kapitel/kaiserreich",
+      "accessed": "1 December 2026"
+    },
+    {
+      "title": "US Holocaust Memorial Museum, Hitler Comes to Power",
+      "url": "https://encyclopedia.ushmm.org/content/en/article/hitler-comes-to-power",
+      "accessed": "1 December 2026"
+    },
+    {
+      "title": "US Holocaust Memorial Museum, World War II: Key Dates",
+      "url": "https://encyclopedia.ushmm.org/content/en/article/world-war-ii-key-dates",
+      "accessed": "1 December 2026"
+    },
+    {
+      "title": "Wikipedia, German reunification",
+      "url": "https://en.wikipedia.org/wiki/German_reunification",
+      "accessed": "1 December 2026"
+    },
+    {
+      "title": "deutschland.de, Poets and thinkers: Germany's cultural history",
+      "url": "https://www.deutschland.de/en/topic/knowledge/poets-thinkers-germany-cultural-history",
+      "accessed": "1 December 2026"
+    }
+  ]
+}

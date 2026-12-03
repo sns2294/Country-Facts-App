@@ -39,7 +39,7 @@ const CHECK = process.argv.includes("--check");
 
 // site.config.json: `baseUrl` is the site's address; `indexable` is false until
 // launch, which marks every generated page noindex.
-const { baseUrl: rawBase, indexable: rawIndexable } = JSON.parse(read("site.config.json"));
+const { baseUrl: rawBase, indexable: rawIndexable, detailPages: DETAIL_PAGES = [] } = JSON.parse(read("site.config.json"));
 const BASE_URL = rawBase.replace(/\/+$/, "");
 if (typeof rawIndexable !== "boolean") throw new Error('site.config.json needs "indexable": true or false');
 const INDEXABLE = rawIndexable;
@@ -1093,6 +1093,9 @@ function countryPage(country) {
     .map((m, i) => `<a href="../../maps/${m.id}/">${i === 0 ? `See ${esc(T.nameWithThe(country))} on the ` : "the "}${esc(m.name)} map <span aria-hidden="true">→</span></a>`)
     .join(' <span class="map-link-or">or</span> ');
 
+  // Pilot: "See Germany in more detail" for countries listed in site.config.json "detailPages" (their pages are built by build-country-details.mjs, noindex).
+  const detailsLink = DETAIL_PAGES.includes(slugOf.get(country.alpha3Code)) ? `<p class="map-link details-link"><a href="details/">See ${esc(T.nameWithThe(country))} in more detail <span aria-hidden="true">→</span></a></p>` : "";
+
   // Where the locator draws a hatched (disputed) area in its frame, a line under it says so; decided from the drawn map, so it follows the data.
   const mapNote = map && map.includes('class="map-disputed"') ? `<p class="map-note">Hatched areas are disputed.</p>` : "";
 
@@ -1116,7 +1119,7 @@ function countryPage(country) {
         ${bordersMarkup}
       </div>
     </article>
-    ${map ? `<section class="page-card"><h2>Where is ${esc(T.nameWithThe(country))}?</h2>${map}${mapNote}<p class="map-link">${mapLinks}</p></section>` : ""}
+    ${map ? `<section class="page-card"><h2>Where is ${esc(T.nameWithThe(country))}?</h2>${map}${mapNote}<p class="map-link">${mapLinks}</p>${detailsLink}</section>` : ""}
     <section class="page-card cta">
       <h2>Explore and practice</h2>
       <div class="cta-links">

@@ -1,4 +1,12 @@
 {
   "baseUrl": "https://countryfacts.app",
-  "indexable": true
+  "indexable": true,
+  "detailPages": [
+    "germany",
+    "italy",
+    "brazil",
+    "mexico",
+    "canada",
+    "australia"
+  ]
 }

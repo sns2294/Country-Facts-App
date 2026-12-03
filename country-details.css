@@ -1,0 +1,62 @@
+/* Styles for the "in more detail" pages (country/<slug>/details/), built by scripts/build-country-details.mjs.
+   They sit on top of maps/maps.css (colors, labels, legend boxes) and country-page.css. */
+.details-page { --river: #4b92bd; --river-faint: rgba(75, 146, 189, 0.75); --veil: rgba(231, 228, 220, 0.84); --nat: #ffffff; --range: #4a3f35; --range-halo: rgba(255, 255, 255, 0.7); }
+:root.dark .details-page { --river: #6fb3dc; --river-faint: rgba(111, 179, 220, 0.8); --veil: rgba(15, 26, 36, 0.8); --nat: #0f2233; --range: #e9e2d9; --range-halo: rgba(0, 0, 0, 0.6); }
+
+/* Page text */
+.details-page .details-head h1 { margin: 0 0 0.4rem; }
+.details-page .beta-note { margin: 0.6rem 0 0; padding: 0.5rem 0.75rem; border: 1px dashed rgba(128, 128, 128, 0.5); border-radius: 0.6rem; font-size: 0.85rem; color: var(--text-muted); }
+.details-page .details-jump { margin: 0.8rem 0 0; font-size: 0.9rem; }
+.details-page .details-jump a { color: var(--accent); }
+.details-page .details-text { width: 100%; box-sizing: border-box; }
+.details-page .details-text > p, .details-page .details-text > h2, .details-page .details-text > ol { max-width: 46rem; }
+.details-page .details-text h2 { margin: 0 0 0.6rem; font-size: 1.3rem; font-weight: 600; }
+.details-page .details-text p { margin: 0 0 0.9rem; line-height: 1.65; font-size: 1.02rem; }
+.details-page .details-text p:last-child { margin-bottom: 0; }
+.details-page .cite { font-size: 0.7em; line-height: 0; margin-left: 0.1em; }
+.details-page .cite a { color: var(--accent); text-decoration: none; padding: 0 0.05em; }
+.details-page .cite a:hover, .details-page .cite a:focus-visible { text-decoration: underline; }
+.details-page .details-sources ol { margin: 0.5rem 0 0; padding-left: 1.6rem; font-size: 0.88rem; line-height: 1.5; }
+.details-page .details-sources li { margin: 0 0 0.55rem; overflow-wrap: anywhere; }
+.details-page .details-sources li:target { background: rgba(255, 213, 79, 0.25); border-radius: 4px; }
+.details-page .sources-note { font-size: 0.9rem; color: var(--text-muted); }
+.details-page .src-url { display: block; color: var(--text-muted); font-size: 0.8rem; }
+.details-page .details-map { scroll-margin-top: 0.5rem; }
+.details-page .details-map h2 { margin: 0 0 0.3rem; font-size: 1.3rem; font-weight: 600; }
+.details-page .map-caption { margin: 0 0 0.7rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.5; }
+
+/* Map layers */
+.details-page .map-svg .c.state { stroke-width: 0.8; }
+.details-page .map-svg .c.nodata { fill: var(--nodata); }
+.details-page .map-svg .nat-outline { fill: none; stroke: var(--nat); stroke-width: 2.4; stroke-linejoin: round; pointer-events: none; }
+.details-page .map-svg .nat-outline.thin { stroke: var(--label); stroke-width: 1.1; stroke-opacity: 0.75; }
+.details-page .map-svg .veil-shape { fill: var(--veil); stroke: none; }
+.details-page .map-svg .river { fill: none; stroke: var(--river); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.details-page .map-svg .river.big { stroke-width: 1.8; }
+.details-page .map-svg .rivers.faint .river { stroke: var(--river-faint); stroke-width: 0.9; }
+.details-page .map-svg .rivers.faint .river.big { stroke-width: 1.3; }
+.details-page .map-svg .river-name { font-style: italic; font-weight: 600; fill: var(--river); stroke: var(--label-halo); stroke-width: 2.6px; paint-order: stroke; stroke-linejoin: round; pointer-events: none; }
+:root.dark .details-page .map-svg .river-name { fill: #9fd0ee; }
+.details-page .map-svg .river-name, .details-page .map-svg .river-name * { font-family: inherit; }
+.details-page .map-svg .state-lbl { font-weight: 800; letter-spacing: 0.04em; fill: var(--label); opacity: 0.88; }
+.details-page .map-svg .city { fill: var(--cap-fill); stroke: var(--cap-ring); stroke-width: 1.3; }
+.details-page .map-svg .cap.big { stroke-width: 1.6; }
+.details-page .map-svg .city.ctx-city { fill: var(--ctx-text); stroke: var(--cap-ring); stroke-width: 1; }
+.details-page .map-svg .capname { font-size: 11px; }
+.details-page .map-svg .capname.capital { font-weight: 800; }
+.details-page .map-svg .capname.ctx-name { fill: var(--ctx-text); stroke: var(--label-halo); font-weight: 600; }
+.details-page .map-svg .range { font-style: italic; font-weight: 700; fill: var(--range); stroke: var(--range-halo); stroke-width: 2.4px; paint-order: stroke; stroke-linejoin: round; pointer-events: none; }
+.details-page .map-svg .legend-box { fill: var(--legend-bg); stroke: var(--legend-line); stroke-width: 1; }
+.details-page .map-svg .tick { stroke: var(--label); stroke-width: 1; }
+.details-page .map-svg .tick-text { font-size: 10.5px; }
+.details-page .map-svg .relief-d { display: none; }
+:root.dark .details-page .map-svg .relief-d { display: inline; }
+:root.dark .details-page .map-svg .relief-l { display: none; }
+.details-page .map-svg .scalebar path { fill: none; stroke: var(--label); stroke-width: 1.4; }
+.details-page .map-svg .scalebar text { font-size: 10.5px; font-weight: 700; fill: var(--label); stroke: var(--label-halo); stroke-width: 2.4px; paint-order: stroke; stroke-linejoin: round; }
+/* On the density map the labels sit on strong colors: a firmer halo. */
+.details-page #map-density .map-svg .capname, .details-page #map-topography .map-svg .capname { stroke-width: 3px; }
+.details-page #map-topography .map-svg .lake { stroke: var(--river); stroke-width: 0.6; stroke-opacity: 0.6; }
+
+/* a ring on the spot of a country too small to draw (Vatican City, San Marino); its name is on a line beside it */
+.details-page .map-svg .callout-ring { fill: none; stroke: var(--leader); stroke-width: 1.2; pointer-events: none; }

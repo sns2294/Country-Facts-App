@@ -1,0 +1,53 @@
+{
+  "description": "Italy in more detail: a political map of its 20 regions, a topographic map, a population density map and a short sourced profile.",
+  "lede": "Three maps of Italy and a short profile, with a numbered source for each figure and date.",
+  "maps": {
+    "political": "Italy's 20 regions, each in its own color. The large circle is Rome, the national capital; diamonds mark the other 19 regional capitals; small dots mark the remaining cities whose urban area has 500,000 or more people. Vatican City and San Marino are separate countries and are marked with a ring and a name beside it.",
+    "topography": "Elevation, shaded by relief. The Alps close the north, the Po plain lies below them, and the Apennines run down the length of the peninsula; Sicily and Sardinia are mountainous too.",
+    "density": "Estimated people per square kilometer, in 1 km cells. The densest areas are the Po plain around Milan and the cities along the coasts of Campania and Lazio."
+  },
+  "heading": "About Italy",
+  "paragraphs": [
+    "Italy is a parliamentary republic in southern Europe, on a peninsula reaching into the central Mediterranean, with its capital in Rome.[[1]] About 58.9 million people live there,[[2]] on roughly 301,000 square kilometers.[[1]] The land is mostly rugged and mountainous, with some plains and coastal lowlands, and Italy borders Austria, France, Slovenia and Switzerland as well as the microstates of San Marino and Vatican City.[[1]]",
+    "According to tradition, Rome was founded in 753 BC, and the last Western Roman emperor was deposed in 476.[[3]] The peninsula, divided among city-states and other polities, later became the main center of the Renaissance.[[3]] Most of it was united as a kingdom under Victor Emmanuel II, proclaimed on 17 March 1861.[[4]] In the early 1920s Benito Mussolini set up a Fascist dictatorship, and his alliance with Nazi Germany led to Italy's defeat in World War II.[[1]] A 1946 referendum abolished the monarchy,[[3]] and Italy was a founding member of the European Economic Community, created by the 1957 Treaty of Rome, which came into force on 1 January 1958.[[6]]",
+    "Italy has a high-income economy at the core of the EU, with strong services, manufacturing and tourism sectors.[[1]] Its largest urban areas are Rome, Milan, Naples and Turin,[[1]] and Italian is the official language, with German, French and Slovene spoken by regional minorities.[[1]] Italy is widely known as the birthplace of opera.[[5]]"
+  ],
+  "sources": [
+    {
+      "title": "CIA, The World Factbook (2025 edition): Italy",
+      "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/europe/it.json",
+      "accessed": "2 December 2026",
+      "note": "The data was read from the factbook.json archive (a public copy of the Factbook's data, 2025 estimates), because the CIA's own Italy page (https://www.cia.gov/the-world-factbook/countries/italy/) now opens with a notice that the Factbook is being retired."
+    },
+    {
+      "title": "World Bank, Population, total (SP.POP.TOTL), Italy",
+      "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=IT",
+      "accessed": "2 December 2026",
+      "note": "The value for 2025, 58,915,656 (the figure on Italy's Country Facts page), was read from the World Bank's data API (https://api.worldbank.org/v2/country/ITA/indicator/SP.POP.TOTL?format=json&mrnev=1)."
+    },
+    {
+      "title": "Wikipedia, History of Italy",
+      "url": "https://en.wikipedia.org/wiki/History_of_Italy",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    },
+    {
+      "title": "Wikipedia, Unification of Italy",
+      "url": "https://en.wikipedia.org/wiki/Unification_of_Italy",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    },
+    {
+      "title": "Wikipedia, Culture of Italy",
+      "url": "https://en.wikipedia.org/wiki/Culture_of_Italy",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    },
+    {
+      "title": "Wikipedia, Treaty of Rome (Treaty establishing the European Economic Community)",
+      "url": "https://en.wikipedia.org/wiki/Treaty_establishing_the_European_Economic_Community",
+      "accessed": "2 December 2026",
+      "note": "Read as plain text through Wikipedia's page-extract API."
+    }
+  ]
+}

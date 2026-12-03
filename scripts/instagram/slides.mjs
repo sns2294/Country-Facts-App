@@ -398,6 +398,7 @@ export function renderSlides(slides) {
 // The map already fills its own viewBox (cropped to the country), so it is scaled to the slide, as large as the header and footer allow.
 // For a phone the legend and the city, capital, subdivision and landform labels are enlarged (LABEL_SCALE), and then a collision pass runs:
 // labels are placed in order of importance and one that would touch a more important one (or the frame) is dropped, with its marker.
+// A label is never left partly covered: it fits whole, clear of the legend and the others, or it is dropped.
 // Importance, high to low: subdivision names, national capital, subdivision capitals, landforms, other country names, minor cities,
 // sea, lake and river names. Subdivision names are never dropped (one that overflows the frame is moved inside it).
 const DETAILS_CSS = read("country-details.css");
@@ -426,7 +427,7 @@ if(L){const vb=svg.viewBox.baseVal,m=/translate\\(([-\\d.]+)[ ,]+([-\\d.]+)\\)/.
 function grow(t,k){const b=t.getBBox(),a=t.getAttribute("text-anchor")||getComputedStyle(t).textAnchor,ax=a==="end"?b.x+b.width:a==="middle"?b.x+b.width/2:b.x,ay=b.y+b.height/2;
  t.setAttribute("transform",((t.getAttribute("transform")||"")+" translate("+ax+" "+ay+") scale("+k+") translate("+(-ax)+" "+(-ay)+")").trim())}
 const items=[];
-const add=(el,pri,marker,never)=>items.push({el,pri,marker,never});
+const add=(el,pri,marker,never,fixedAt)=>items.push({el,pri,marker,never,fixedAt});
 svg.querySelectorAll("text.state-lbl").forEach(t=>{grow(t,K);add(t,100,null,true)});
 svg.querySelectorAll("text.range").forEach(t=>{grow(t,K);add(t,60)});
 // capital names pair with the markers in the same order (the page draws them in step); the marker kind sets the importance
@@ -435,9 +436,17 @@ if(caps){const names=[...caps.querySelectorAll("text.capname")],marks=[...caps.q
  names.forEach((t,i)=>{const mk=marks.length===names.length?marks[i]:null,c=mk?mk.getAttribute("class"):"city";
   grow(t,K);add(t,/\\bcap\\b/.test(c)?90:/\\bsc\\b/.test(c)?70:10,mk)})}
 svg.querySelectorAll("g.ctx-capitals text.capname").forEach(t=>{grow(t,K);add(t,10)});
-svg.querySelectorAll("text.lbl.context").forEach(t=>add(t,55));
-svg.querySelectorAll("g.seas text,g.lake-names text,text.river-name").forEach(t=>add(t,8));
+svg.querySelectorAll("text.lbl.context").forEach(t=>add(t,55,null,false,true));
+svg.querySelectorAll("g.seas text,g.lake-names text,text.river-name").forEach(t=>add(t,8,null,false,true));
 const fixed=[];svg.querySelectorAll(".legend,.scalebar").forEach(e=>fixed.push(e.getBoundingClientRect()));
+// Is any part of the label painted over by something else (land, raster, legend, a marker)? Sampled across its box with hit-testing.
+const PAINT=/^(path|use|rect|circle|polygon|polyline|line|ellipse)$/;
+items.forEach(it=>{it.el.style.pointerEvents="all"});
+// A neighbor country's name must not run onto the home country (grey on its colors it reads as cut off): test points against its shape.
+const homeUse=svg.querySelector("use.nat-outline"),homePath=homeUse&&document.querySelector(homeUse.getAttribute("href")),inv=svg.getScreenCTM().inverse();
+function onHome(r){if(!homePath)return false;for(let i=0;i<=14;i++)for(let j=0;j<=2;j++){const p=new DOMPoint(r.left+r.width*(0.02+0.96*i/14),r.top+r.height*(0.2+0.6*j/2)).matrixTransform(inv);if(homePath.isPointInFill(p))return true}return false}
+function covered(el,r){if(el.classList.contains("context")&&onHome(r))return true;for(let i=0;i<=14;i++)for(let j=0;j<=2;j++){const x=r.left+r.width*(0.04+0.92*i/14),y=r.top+r.height*(0.25+0.5*j/2),list=document.elementsFromPoint(x,y),k=list.indexOf(el);
+ if(k>0&&list.slice(0,k).some(e=>PAINT.test(e.tagName)&&e.closest("svg")===svg&&!e.closest("defs")&&getComputedStyle(e).visibility!=="hidden"&&getComputedStyle(e).opacity!=="0"))return true}return false}
 const kept=[],pad=1.5,edge=6,sc=panel.width/svg.viewBox.baseVal.width;
 const hit=(a,b)=>a.left<b.right+pad&&a.right>b.left-pad&&a.top<b.bottom+pad&&a.bottom>b.top-pad;
 const hide=(it)=>{it.el.style.display="none";if(it.marker)it.marker.style.display="none"};
@@ -447,15 +456,16 @@ const dropped=[];
 for(const it of items){const base=it.el.getAttribute("transform")||"",r0=it.el.getBoundingClientRect();
  if(!r0.width)continue;
  const anchor=getComputedStyle(it.el).textAnchor,side=(anchor==="end"?1:-1)*(r0.width+14),hh=r0.height*0.8;
- // where the label may go: where it is, then across its marker, above or below it
- const tries=[[0,0],[side,0],[0,-hh],[0,hh],[side,-hh],[side,hh]];
+ // where the label may go: where it is, then across its marker, above or below it. Sea, lake, river and neighbor-country names sit on
+ // their own water or land and stay put (they could land under the land layer elsewhere): they are kept as they are or dropped.
+ const tries=it.fixedAt?[[0,0]]:[[0,0],[side,0],[0,-hh],[0,hh],[side,-hh],[side,hh]];
  let placed=null;
  for(const [dx,dy] of tries){it.el.setAttribute("transform",dx||dy?("translate("+dx/sc+" "+dy/sc+") "+base).trim():base);
   const r=it.el.getBoundingClientRect();
   if(it.never){// a subdivision name stays: slide it inside the frame if it crosses
    const ex=r.left<panel.left+edge?panel.left+edge-r.left:r.right>panel.right-edge?panel.right-edge-r.right:0,ey=r.top<panel.top+edge?panel.top+edge-r.top:r.bottom>panel.bottom-edge?panel.bottom-edge-r.bottom:0;
    if(ex||ey)it.el.setAttribute("transform","translate("+ex/sc+" "+ey/sc+") "+base);placed=it.el.getBoundingClientRect();break}
-  if(inside(r)&&!fixed.some(f=>hit(r,f))&&!kept.some(k=>hit(r,k))){placed=r;break}}
+  if(inside(r)&&!fixed.some(f=>hit(r,f))&&!kept.some(k=>hit(r,k))&&!covered(it.el,r)){placed=r;break}}
  if(!placed){it.el.setAttribute("transform",base);hide(it);dropped.push(it.el.textContent);continue}
  kept.push(placed);if(it.marker)kept.push(it.marker.getBoundingClientRect())}
 document.documentElement.setAttribute("data-dropped",JSON.stringify(dropped));

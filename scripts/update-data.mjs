@@ -61,8 +61,12 @@ const LANGUAGE_FIXES = {
 // Burkina Faso made its national languages official and French a working
 // language (constitutional change adopted December 2023); countries.dev still
 // lists French first. Whole-list replacements, keyed by alpha2 code.
+//
+// Philippines: countries.dev lists only English, but the CIA World Factbook entry (east-n-southeast-asia/rp.json, Languages note) says
+// "Filipino (based on Tagalog) and English are official languages".
 const LANGUAGE_LIST_OVERRIDES = {
   BF: ["Mooré", "Fula", "French"],
+  PH: ["Filipino", "English"],
 };
 
 // Gaps neither countries.dev nor the Factbook fills. Keyed by alpha2 code; each

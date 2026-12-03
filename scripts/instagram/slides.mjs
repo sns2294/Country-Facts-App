@@ -414,61 +414,104 @@ export function detailMapSlide({ title, countryName, mapId, defs, svg, ratio, pa
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs}</defs></svg>
 <main class="maps-page details-page"><section id="map-${mapId}"><div class="panel" id="panel" style="left:${(W - w) / 2}px;top:${top}px;width:${w}px;height:${h}px;background:#0f2233">${svg}</div></section></main>`;
   const css = `${DETAILS_CSS}
-.maps-page{padding:0;margin:0;background:none}.details-page .map-svg{display:block;width:100%;height:100%}`;
+.maps-page{padding:0;margin:0;background:none}.details-page .map-svg{display:block;width:100%;height:100%}
+/* leader lines and rings are drawn firmer than on the site so they read on a phone */
+.details-page .map-svg line.leader{stroke:#fff;stroke-width:1.7;stroke-opacity:.9}.details-page .map-svg .callout-ring{stroke:#fff;stroke-width:1.7}`;
   const script = `<script>
 (function(){
-const SVGNS="http://www.w3.org/2000/svg",K=${LABEL_SCALE},LS=${legendScale};
+const SVGNS="http://www.w3.org/2000/svg",K=${LABEL_SCALE},K1=1+(${LABEL_SCALE}-1)*0.5,LS=${legendScale};
 const svg=document.querySelector(".map-svg"),panel=document.getElementById("panel").getBoundingClientRect();
+const sc=panel.width/svg.viewBox.baseVal.width,clipG=svg.querySelector("g[clip-path]"),inv=svg.getScreenCTM().inverse();
+const toSvg=(x,y)=>{const p=new DOMPoint(x,y).matrixTransform(inv);return [p.x,p.y]};
 const L=svg.querySelector(".legend");
 if(L){const vb=svg.viewBox.baseVal,m=/translate\\(([-\\d.]+)[ ,]+([-\\d.]+)\\)/.exec(L.getAttribute("transform")),tx=+m[1],ty=+m[2],b=L.getBBox();
  const px=tx+b.x+b.width/2>vb.width/2?tx+b.x+b.width:tx+b.x,py=ty+b.y+b.height/2>vb.height/2?ty+b.y+b.height:ty+b.y;
  L.setAttribute("transform","translate("+(px-(px-tx)*LS)+" "+(py-(py-ty)*LS)+") scale("+LS+")")}
-// Enlarge a text about its anchor point (its start, middle or end edge, at mid-height), in its own coordinates.
-function grow(t,k){const b=t.getBBox(),a=t.getAttribute("text-anchor")||getComputedStyle(t).textAnchor,ax=a==="end"?b.x+b.width:a==="middle"?b.x+b.width/2:b.x,ay=b.y+b.height/2;
- t.setAttribute("transform",((t.getAttribute("transform")||"")+" translate("+ax+" "+ay+") scale("+k+") translate("+(-ax)+" "+(-ay)+")").trim())}
+
+// ---- the labels ----
+// kind: state (never dropped), range, cap (national capital), sc (subdivision capital), city, ctx (a sovereign neighbor: never dropped),
+// terr (a territory's name), water (sea, lake, river).
+function mk(el,pri,kind,o){const b=el.getBBox(),a=el.getAttribute("text-anchor")||getComputedStyle(el).textAnchor;
+ return Object.assign({el,pri,kind,anchor:a,ax:a==="end"?b.x+b.width:a==="middle"?b.x+b.width/2:b.x,ay:b.y+b.height/2,orig:el.getAttribute("transform")||"",marker:null,pt:null,line:null,ring:null,extra:[]},o)}
+// scale about the anchor point, then move by (dx,dy) screen px
+function put(it,k,dx,dy){it.el.setAttribute("transform",((dx||dy?"translate("+dx/sc+" "+dy/sc+") ":"")+it.orig+" translate("+it.ax+" "+it.ay+") scale("+k+") translate("+(-it.ax)+" "+(-it.ay)+")").trim())}
 const items=[];
-const add=(el,pri,marker,never,fixedAt)=>items.push({el,pri,marker,never,fixedAt});
-svg.querySelectorAll("text.state-lbl").forEach(t=>{grow(t,K);add(t,100,null,true)});
-svg.querySelectorAll("text.range").forEach(t=>{grow(t,K);add(t,60)});
-// capital names pair with the markers in the same order (the page draws them in step); the marker kind sets the importance
+svg.querySelectorAll("text.state-lbl").forEach(t=>items.push(mk(t,100,"state")));
+svg.querySelectorAll("text.range").forEach(t=>items.push(mk(t,60,"range")));
 const caps=svg.querySelector("g.capitals");
 if(caps){const names=[...caps.querySelectorAll("text.capname")],marks=[...caps.querySelectorAll("circle.cap,circle.city,rect.city")];
- names.forEach((t,i)=>{const mk=marks.length===names.length?marks[i]:null,c=mk?mk.getAttribute("class"):"city";
-  grow(t,K);add(t,/\\bcap\\b/.test(c)?90:/\\bsc\\b/.test(c)?70:10,mk)})}
-svg.querySelectorAll("g.ctx-capitals text.capname").forEach(t=>{grow(t,K);add(t,10)});
-svg.querySelectorAll("text.lbl.context").forEach(t=>add(t,55,null,false,true));
-svg.querySelectorAll("g.seas text,g.lake-names text,text.river-name").forEach(t=>add(t,8,null,false,true));
+ let ci=0;
+ names.forEach((t,i)=>{const mkr=marks.length===names.length?marks[i]:null,c=mkr?mkr.classList:null,kind=c&&c.contains("big")?"cap":c&&c.contains("sc")?"sc":"city";
+  // the cities come in order of size on the page, so the larger ones are placed first
+  items.push(mk(t,kind==="cap"?90:kind==="sc"?70:30-(ci++)*0.1,kind,{marker:mkr}))})}
+svg.querySelectorAll("g.ctx-capitals text.capname").forEach(t=>items.push(mk(t,10,"city",{ctxName:true})));
+// neighbor names: a sovereign country keeps its name (a territory, "(FRANCE)", does not have to)
+svg.querySelectorAll("text.lbl.context").forEach(t=>{const sov=t.textContent.indexOf("(")<0,it=mk(t,sov?55:20,sov?"ctx":"terr",{home:true});
+ const r=t.previousElementSibling,l=r&&r.previousElementSibling;if(r&&r.classList.contains("callout-ring")&&l&&l.classList.contains("leader")){it.ring=r;it.line=l;it.pt0=[+r.getAttribute("cx"),+r.getAttribute("cy")]}
+ items.push(it)});
+svg.querySelectorAll("g.seas text,g.lake-names text,text.river-name").forEach(t=>items.push(mk(t,8,"water")));
+
 const fixed=[];svg.querySelectorAll(".legend,.scalebar").forEach(e=>fixed.push(e.getBoundingClientRect()));
-// Is any part of the label painted over by something else (land, raster, legend, a marker)? Sampled across its box with hit-testing.
-const PAINT=/^(path|use|rect|circle|polygon|polyline|line|ellipse)$/;
+const homeUse=svg.querySelector("use.nat-outline"),homePath=homeUse&&document.querySelector(homeUse.getAttribute("href"));
+const PAINT=/^(path|use|rect|circle|polygon|polyline|line|ellipse)$/,pad=1.5,edge=6;
 items.forEach(it=>{it.el.style.pointerEvents="all"});
-// A neighbor country's name must not run onto the home country (grey on its colors it reads as cut off): test points against its shape.
-const homeUse=svg.querySelector("use.nat-outline"),homePath=homeUse&&document.querySelector(homeUse.getAttribute("href")),inv=svg.getScreenCTM().inverse();
-function onHome(r){if(!homePath)return false;for(let i=0;i<=14;i++)for(let j=0;j<=2;j++){const p=new DOMPoint(r.left+r.width*(0.02+0.96*i/14),r.top+r.height*(0.2+0.6*j/2)).matrixTransform(inv);if(homePath.isPointInFill(p))return true}return false}
-function covered(el,r){if(el.classList.contains("context")&&onHome(r))return true;for(let i=0;i<=14;i++)for(let j=0;j<=2;j++){const x=r.left+r.width*(0.04+0.92*i/14),y=r.top+r.height*(0.25+0.5*j/2),list=document.elementsFromPoint(x,y),k=list.indexOf(el);
- if(k>0&&list.slice(0,k).some(e=>PAINT.test(e.tagName)&&e.closest("svg")===svg&&!e.closest("defs")&&getComputedStyle(e).visibility!=="hidden"&&getComputedStyle(e).opacity!=="0"))return true}return false}
-const kept=[],pad=1.5,edge=6,sc=panel.width/svg.viewBox.baseVal.width;
 const hit=(a,b)=>a.left<b.right+pad&&a.right>b.left-pad&&a.top<b.bottom+pad&&a.bottom>b.top-pad;
-const hide=(it)=>{it.el.style.display="none";if(it.marker)it.marker.style.display="none"};
 const inside=(r)=>r.left>=panel.left+edge&&r.right<=panel.right-edge&&r.top>=panel.top+edge&&r.bottom<=panel.bottom-edge;
+// a neighbor's name must not run onto the home country (grey on its colors it reads as cut off)
+function onHome(r){if(!homePath)return false;for(let i=0;i<=14;i++)for(let j=0;j<=2;j++){const p=new DOMPoint(r.left+r.width*(0.02+0.96*i/14),r.top+r.height*(0.2+0.6*j/2)).matrixTransform(inv);if(homePath.isPointInFill(p))return true}return false}
+// is any part of the label painted over by something else (land, legend, a marker)?
+function covered(el,r){for(let i=0;i<=14;i++)for(let j=0;j<=2;j++){const x=r.left+r.width*(0.04+0.92*i/14),y=r.top+r.height*(0.25+0.5*j/2),list=document.elementsFromPoint(x,y),k=list.indexOf(el);
+ if(k>0&&list.slice(0,k).some(e=>PAINT.test(e.tagName)&&e.closest("svg")===svg&&!e.closest("defs")&&getComputedStyle(e).visibility!=="hidden"&&getComputedStyle(e).opacity!=="0"))return true}return false}
+const kept=[],dropped=[],forced=[],callouts=[];
+const ok=(it,r)=>inside(r)&&!fixed.some(f=>hit(r,f))&&!kept.some(q=>hit(r,q))&&!(it.home&&onHome(r))&&(it.onTop||!covered(it.el,r));
+const rectOf=(it)=>it.el.getBoundingClientRect();
+function toTop(it){if(!it.onTop){clipG.appendChild(it.el);it.onTop=true}}
+// 1) beside where it is: as it is, across its marker, above or below
+function near(it,k){put(it,k,0,0);const r0=rectOf(it),side=(it.anchor==="end"?1:-1)*(r0.width+14),hh=r0.height*0.8;
+ const tr=it.kind==="water"||it.kind==="terr"||it.kind==="ctx"?[[0,0]]:[[0,0],[side,0],[0,-hh],[0,hh],[side,-hh],[side,hh]];
+ for(const [dx,dy] of tr){put(it,k,dx,dy);const r=rectOf(it);if(ok(it,r))return {r,k,dx,dy}}return null}
+// 2) open space around it, nearest first, joined to its marker (or ring) by a leader line
+function far(it,k,maxR){for(let rad=24;rad<=maxR;rad+=16)for(let a=0;a<24;a++){const th=a*Math.PI/12+(a%2?0.13:0),dx=rad*Math.cos(th),dy=rad*Math.sin(th);
+ put(it,k,dx,dy);const r=rectOf(it);if(ok(it,r))return {r,k,dx,dy}}return null}
+function mkLine(it,r){const p=it.pt;if(!p)return;if(!it.line&&fixed.some(f=>p[0]>=f.left&&p[0]<=f.right&&p[1]>=f.top&&p[1]<=f.bottom))return;// its spot is under the legend: no ring pointing at the legend
+ const qx=Math.min(Math.max(p[0],r.left),r.right),qy=Math.min(Math.max(p[1],r.top),r.bottom);
+ if(Math.hypot(qx-p[0],qy-p[1])<9&&!it.line)return;
+ const a=toSvg(p[0],p[1]),b=toSvg(qx,qy);
+ if(it.line){it.line.setAttribute("x2",b[0]);it.line.setAttribute("y2",b[1]);return}
+ const ln=document.createElementNS(SVGNS,"line");ln.setAttribute("class","leader");ln.setAttribute("x1",a[0]);ln.setAttribute("y1",a[1]);ln.setAttribute("x2",b[0]);ln.setAttribute("y2",b[1]);
+ clipG.appendChild(ln);it.extra.push(ln);
+ if(it.kind==="ctx"&&!it.ring){const c=document.createElementNS(SVGNS,"circle");c.setAttribute("class","callout-ring");c.setAttribute("cx",a[0]);c.setAttribute("cy",a[1]);c.setAttribute("r",4.2);clipG.appendChild(c);it.extra.push(c)}}
+function hide(it){[it.el,it.marker,it.line,it.ring,...it.extra].forEach(e=>{if(e)e.style.display="none"})}
+function accept(it,res,leader){kept.push(res.r);if(it.marker)kept.push(it.marker.getBoundingClientRect());if(leader||res.dx||res.dy)mkLine(it,res.r)}
+
 items.sort((a,b)=>b.pri-a.pri);
-const dropped=[];
-for(const it of items){const base=it.el.getAttribute("transform")||"",r0=it.el.getBoundingClientRect();
- if(!r0.width)continue;
- const anchor=getComputedStyle(it.el).textAnchor,side=(anchor==="end"?1:-1)*(r0.width+14),hh=r0.height*0.8;
- // where the label may go: where it is, then across its marker, above or below it. Sea, lake, river and neighbor-country names sit on
- // their own water or land and stay put (they could land under the land layer elsewhere): they are kept as they are or dropped.
- const tries=it.fixedAt?[[0,0]]:[[0,0],[side,0],[0,-hh],[0,hh],[side,-hh],[side,hh]];
- let placed=null;
- for(const [dx,dy] of tries){it.el.setAttribute("transform",dx||dy?("translate("+dx/sc+" "+dy/sc+") "+base).trim():base);
-  const r=it.el.getBoundingClientRect();
-  if(it.never){// a subdivision name stays: slide it inside the frame if it crosses
-   const ex=r.left<panel.left+edge?panel.left+edge-r.left:r.right>panel.right-edge?panel.right-edge-r.right:0,ey=r.top<panel.top+edge?panel.top+edge-r.top:r.bottom>panel.bottom-edge?panel.bottom-edge-r.bottom:0;
-   if(ex||ey)it.el.setAttribute("transform","translate("+ex/sc+" "+ey/sc+") "+base);placed=it.el.getBoundingClientRect();break}
-  if(inside(r)&&!fixed.some(f=>hit(r,f))&&!kept.some(k=>hit(r,k))&&!covered(it.el,r)){placed=r;break}}
- if(!placed){it.el.setAttribute("transform",base);hide(it);dropped.push(it.el.textContent);continue}
- kept.push(placed);if(it.marker)kept.push(it.marker.getBoundingClientRect())}
+for(const it of items){
+ const r1=(()=>{it.el.removeAttribute("transform");if(it.orig)it.el.setAttribute("transform",it.orig);return rectOf(it)})();
+ if(!r1.width)continue;
+ it.pt=it.marker?(()=>{const m=it.marker.getBoundingClientRect();return [m.left+m.width/2,m.top+m.height/2]})():it.pt0?(()=>{const q=new DOMPoint(it.pt0[0],it.pt0[1]).matrixTransform(svg.getScreenCTM());return [q.x,q.y]})():[r1.left+r1.width/2,r1.top+r1.height/2];
+ const k0=it.kind==="state"||it.kind==="range"||it.kind==="cap"||it.kind==="sc"||it.kind==="city"?K:1;
+ if(it.kind==="state"){// a subdivision name stays: slide it inside the frame if it crosses
+  put(it,k0,0,0);const r=rectOf(it),ex=r.left<panel.left+edge?panel.left+edge-r.left:r.right>panel.right-edge?panel.right-edge-r.right:0,ey=r.top<panel.top+edge?panel.top+edge-r.top:r.bottom>panel.bottom-edge?panel.bottom-edge-r.bottom:0;
+  if(ex||ey)put(it,k0,ex,ey);kept.push(rectOf(it));continue}
+ let res=null,leader=false;
+ if(it.kind==="cap"||it.kind==="sc"||it.kind==="city"){
+  // a capital is never dropped: nearby, then slightly smaller, then with a leader line into open space, then small
+  res=near(it,K)||near(it,K1);
+  if(!res){res=far(it,K1,it.kind==="city"?150:230);leader=!!res}
+  if(!res&&it.kind!=="city"){res=far(it,1,420);leader=!!res}
+  if(!res&&it.kind!=="city"){put(it,1,0,0);res={r:rectOf(it),k:1,dx:0,dy:0};forced.push(it.el.textContent)}}
+ else if(it.kind==="ctx"||it.kind==="terr"){
+  // a sovereign country keeps its name: where it is, or a ring and leader line to a spot in open space
+  res=near(it,1);
+  if(!res){toTop(it);res=far(it,1,460)||far(it,0.85,460);leader=!!res}
+  if(!res&&it.kind==="ctx"){put(it,1,0,0);res={r:rectOf(it),k:1,dx:0,dy:0};forced.push(it.el.textContent)}
+  if(res&&(res.dx||res.dy))callouts.push(it.el.textContent)}
+ else res=near(it,it.kind==="range"?K:1)||(it.kind==="range"?near(it,K1):null);
+ if(!res){put(it,1,0,0);it.el.removeAttribute("transform");if(it.orig)it.el.setAttribute("transform",it.orig);hide(it);dropped.push(it.el.textContent);continue}
+ accept(it,res,leader)}
 document.documentElement.setAttribute("data-dropped",JSON.stringify(dropped));
+document.documentElement.setAttribute("data-forced",JSON.stringify(forced));
+document.documentElement.setAttribute("data-callouts",JSON.stringify(callouts));
 })();
 </script>`;
   return `${frame(body, { page, css, mapsCss: true })}${script}`;

@@ -84,6 +84,10 @@ const landlocked = (() => {
     const c = byNumeric.get(String(g.id).padStart(3, "0"));
     if (c?.sovereign && arcs[i].every((a) => users.get(a) >= 2)) out.add(c.alpha3Code);
   });
+  // The shapes cannot prove these (a stretch of their border with China or India is not shared with the neighbour's outline in the 50m
+  // data: Laos along its China border, for one), but none of them has any coast at all, so they are added by hand. The Caspian states
+  // (Kazakhstan, Azerbaijan, Turkmenistan) stay out: they have a Caspian shore.
+  for (const code of ["LAO", "AFG", "BTN", "MNG", "NPL", "TJK"]) out.add(code);
   return out;
 })();
 // A landlocked country with a single neighbour lies wholly inside it (Vatican City and San Marino in Italy, Lesotho in South Africa).

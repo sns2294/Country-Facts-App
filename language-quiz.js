@@ -30,6 +30,7 @@
     Bosnian: "Serbo-Croatian",
     Montenegrin: "Serbo-Croatian",
     Haitian: "Haitian Creole",
+    Dari: "Persian", // Afghanistan's Persian: never a wrong option beside Iran's Persian
   };
   const languageKey = (name) => SAME_LANGUAGE_GROUP[name] || name;
 

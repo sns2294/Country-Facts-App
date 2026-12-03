@@ -67,6 +67,52 @@ const LANGUAGE_FIXES = {
 const LANGUAGE_LIST_OVERRIDES = {
   BF: ["Mooré", "Fula", "French"],
   PH: ["Filipino", "English"],
+  // Official or national languages that countries.dev lacks, each checked against the CIA World Factbook archive (factbook.json, the file
+  // named in each comment, People and Society > Languages). The country's main national language comes first, because the language
+  // quiz takes the first-listed language as the answer. Regional co-official languages (Spain, Austria, Netherlands, Portugal, Slovenia)
+  // and arguable cases are left out.
+  // af.json: "Afghan Persian or Dari (official, lingua franca) 77%, Pashto (official) 48%"
+  AF: ["Dari", "Pashto", "Uzbek", "Turkmen"],
+  // ag.json: "Arabic (official), French (lingua franca), Tamazight (official)"
+  DZ: ["Arabic", "Tamazight"],
+  // mo.json: "Arabic (official), Tamazight languages (Tamazight (official), ...)"
+  MA: ["Arabic", "Tamazight"],
+  // by.json: "Kirundi (official), French (official), English (official, least spoken)"
+  BI: ["Kirundi", "French", "English"],
+  // cn.json: "Arabic (official), French (official), Shikomoro (official; similar to Swahili), Comorian"; listed as Comorian
+  KM: ["Comorian", "Arabic", "French"],
+  // se.json: "Seychellois Creole (official) 89.1%, English (official) 5.1%, French (official) 0.7%"
+  SC: ["Seychellois Creole", "English", "French"],
+  // rw.json: "Kinyarwanda (official, universal Bantu vernacular) 93.2%, French (official), English (official), Swahili/Kiswahili (official, used in commercial centers)"
+  RW: ["Kinyarwanda", "English", "French", "Swahili"],
+  // sf.json: "Sepedi or Pedi (official) 10.1%" (the language also called Northern Sotho) joins the ten already listed
+  ZA: ["Afrikaans", "English", "Northern Sotho", "Southern Ndebele", "Southern Sotho", "Swati", "Tswana", "Tsonga", "Venda", "Xhosa", "Zulu"],
+  // tt.json note: "Tetun and Portuguese are official languages" (spelled Tetum here)
+  TL: ["Tetum", "Portuguese"],
+  // pe.json: "Spanish (official) 82.9%, Quechua (official) 13.6%, Aymara (official) 1.6%"
+  PE: ["Spanish", "Quechua", "Aymara"],
+  // bl.json: "Quechua (official), Aymara (official), Guarani (official) 0.6%; note - Spanish and all Indigenous languages are official"
+  BO: ["Spanish", "Aymara", "Quechua", "Guaraní"],
+  // mj.json: "Serbian 42.9%, Montenegrin (official) 37%, ..."; Montenegrin first, the rest as already listed
+  ME: ["Montenegrin", "Serbian", "Bosnian", "Albanian", "Croatian"],
+  // mk.json: "Macedonian (official) 61.4%, Albanian (official) 24.3%"
+  MK: ["Macedonian", "Albanian"],
+  // pp.json: "Tok Pisin (official), English (official), Hiri Motu (official)"
+  PG: ["Tok Pisin", "English", "Hiri Motu"],
+  // ps.json: "Palauan (official on most islands) 65.2% ... English (official) 19.1%"
+  PW: ["Palauan", "English"],
+  // tv.json: "Tuvaluan (official), English (official)"
+  TV: ["Tuvaluan", "English"],
+  // nz.json: "English (de facto official), Maori (de jure official), New Zealand Sign Language (de jure official)"
+  NZ: ["English", "Māori", "New Zealand Sign Language"],
+  // wi.json: "Standard Arabic, Hassaniya Arabic, Moroccan Arabic, Berber, Spanish, French" (no official status given); Arabic and Hassaniya Arabic first, Spanish kept
+  EH: ["Arabic", "Hassaniya Arabic", "Spanish"],
+  // ne.json: "Niuean 46% (official, ...), English (official) 11%"
+  NU: ["Niuean", "English"],
+  // nf.json: "English (official) 44.9%, Norfolk (official, a mixture of 18th century English and ancient Tahitian) 40.3%"
+  NF: ["English", "Norfolk"],
+  // cq.json: "Chamorro (official) 24.1%, English (official) 17%, ... (includes Carolinian (official) ..."
+  MP: ["English", "Chamorro", "Carolinian"],
 };
 
 // Gaps neither countries.dev nor the Factbook fills. Keyed by alpha2 code; each

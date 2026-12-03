@@ -392,3 +392,26 @@ export function renderSlides(slides) {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
+
+// ---- detail maps (the maps on country/<slug>/details/) ----
+// The detail page's own SVG is used as it is (same CSS, dark theme), with the page's shared <defs> and the raster mapped to a data URI.
+// The map already fills its own viewBox (cropped to the country), so it is scaled to the slide; the legend is enlarged in place.
+const DETAILS_CSS = read("country-details.css");
+export function detailMapSlide({ title, countryName, mapId, defs, svg, ratio, page, legendScale = 1.35 }) {
+  const maxW = 952, maxH = 930;
+  const w = Math.min(maxW, Math.round(maxH * ratio)), h = Math.round(w / ratio);
+  const top = 300 + Math.round((maxH - h) / 2);
+  const body = `
+<div style="position:absolute;left:64px;right:64px;top:140px"><div class="kicker">${esc(countryName)}</div><h1 style="font-size:78px;margin-top:10px">${esc(title)}</h1></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs}</defs></svg>
+<main class="maps-page details-page"><section id="map-${mapId}"><div class="panel" style="left:${(W - w) / 2}px;top:${top}px;width:${w}px;height:${h}px;background:#0f2233">${svg}</div></section></main>`;
+  const css = `${DETAILS_CSS}
+.maps-page{padding:0;margin:0;background:none}.details-page .map-svg{display:block;width:100%;height:100%}`;
+  const script = `<script>
+const L=document.querySelector(".map-svg .legend");
+if(L){const s=${legendScale},svg=L.ownerSVGElement,vb=svg.viewBox.baseVal,m=/translate\\(([-\\d.]+)[ ,]+([-\\d.]+)\\)/.exec(L.getAttribute("transform")),tx=+m[1],ty=+m[2],b=L.getBBox();
+ const px=tx+b.x+b.width/2>vb.width/2?tx+b.x+b.width:tx+b.x,py=ty+b.y+b.height/2>vb.height/2?ty+b.y+b.height:ty+b.y;
+ L.setAttribute("transform","translate("+(px-(px-tx)*s)+" "+(py-(py-ty)*s)+") scale("+s+")")}
+</script>`;
+  return `${frame(body, { page, css, mapsCss: true })}${script}`;
+}

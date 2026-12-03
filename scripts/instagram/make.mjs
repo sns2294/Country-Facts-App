@@ -4,7 +4,8 @@
 //   node scripts/instagram/make.mjs country [code]        country of the day: 2 slides + caption.txt
 //   node scripts/instagram/make.mjs quiz <outline|flag|capital> [code]   quiz post: question slide, answer slide, caption.txt
 //   node scripts/instagram/make.mjs map <map-id>          a map fitted to 4:5 with its title, plus caption.txt
-//   node scripts/instagram/make.mjs week                  one of each (country, quiz, map) into instagram-posts/<date>-week/
+//   node scripts/instagram/make.mjs detail [country]      detail maps carousel (density, topography, political) from country/<slug>/details/: 3 slides + caption.txt
+//   node scripts/instagram/make.mjs week                  one of each (country, quiz, map, detail maps) into instagram-posts/<date>-week/
 //
 // Images are 1080x1350 PNGs in the site's dark style, drawn by headless Chrome from our own maps, country pages and flag-icons flags
 // (MIT); the disputed-area rules are the site's because the maps and locator shapes are the site's own. No emoji are drawn into images.
@@ -13,9 +14,9 @@
 // details, then the call to action, then at most 5 hashtags (#Geography #CountryFacts and up to 3 specific ones).
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, T, ALL_MAPS, sovereign, countryOfDayPool, nameOf, findCountry, pick, regionName, factRows, funFact, hookLine, flagEmoji, regionalMapFor, mapSvg, locatorSvg, quizPool, buildQuiz, hashtags } from "./data.mjs";
+import { ROOT, T, ALL_MAPS, sovereign, countryOfDayPool, nameOf, findCountry, pick, regionName, factRows, funFact, hookLine, flagEmoji, regionalMapFor, mapSvg, locatorSvg, quizPool, buildQuiz, hashtags, DETAIL_COUNTRIES, detailMaps } from "./data.mjs";
 import { VIEWS } from "./sections.mjs";
-import { countryMapSlide, factsSlide, quizQuestionSlide, quizAnswerSlide, mapSlide, renderSlides } from "./slides.mjs";
+import { countryMapSlide, factsSlide, quizQuestionSlide, quizAnswerSlide, mapSlide, detailMapSlide, renderSlides } from "./slides.mjs";
 
 const OUT = path.join(ROOT, "instagram-posts");
 const today = new Date().toISOString().slice(0, 10);
@@ -107,19 +108,37 @@ ${hashtags(m.kind ? [m.name, "World Map", "Data Visualization"] : [MAP_TAG[id] |
   write(path.join(base, `${today}-map-${id}`), slides, caption);
 }
 
-const [cmd, a, b, d] = process.argv.slice(2);
+// Detail maps: the countries that have a details page. Without a country, the week rotates through them (one per calendar week).
+function detailPost(name, base = OUT) {
+  const week = Math.floor(Date.now() / (7 * 24 * 3600 * 1000));
+  const e = name ? DETAIL_COUNTRIES.find((x) => [x.slug, x.code.toLowerCase(), findCountry(x.code).alpha2Code.toLowerCase()].includes(String(name).toLowerCase())) : DETAIL_COUNTRIES[week % DETAIL_COUNTRIES.length];
+  if (!e) throw new Error(`No detail pages for "${name}". Countries: ${DETAIL_COUNTRIES.map((x) => x.slug).join(", ")}`);
+  const c = findCountry(e.code), { defs, maps } = detailMaps(e.slug);
+  const titles = [["density", "Where people live"], ["topography", "The lay of the land"], ["political", e.political]];
+  const slides = titles.map(([id, title], i) => detailMapSlide({ title, countryName: nameOf(c), mapId: id, defs, svg: maps[id].svg, ratio: maps[id].ratio, page: `${i + 1}/3` }));
+  const caption = `${e.hook} ${flagEmoji(c)} Swipe for the terrain and the political map 👉
+
+Full maps at countryfacts.app, link in bio.
+
+${hashtags([e.tag, "Population Density", "Maps"])}`;
+  write(path.join(base, `${today}-detail-${e.slug}`), slides, caption);
+}
+
+const [cmd, a, b, d, f] = process.argv.slice(2);
 try {
   if (cmd === "country") countryPost(a);
   else if (cmd === "quiz") quizPost(a, b);
   else if (cmd === "map") mapPost(a);
+  else if (cmd === "detail") detailPost(a);
   else if (cmd === "week") {
     const base = path.join(OUT, `${today}-week`);
     const [qType, qCode] = d ? d.split(":") : [];
     countryPost(b && b !== "-" ? b : null, base);
     quizPost(qType || pick(["outline", "flag", "capital"]), qCode, base);
     mapPost(a || pick(ALL_MAPS).id, base);
+    detailPost(f && f !== "-" ? f : null, base);
   } else {
-    console.error("Usage: make.mjs country [code] | quiz <outline|flag|capital> [code] | map <map-id> | week [map-id|-] [country|-] [quiz-type[:code]]");
+    console.error("Usage: make.mjs country [code] | quiz <outline|flag|capital> [code] | map <map-id> | detail [country] | week [map-id|-] [country|-] [quiz-type[:code]] [detail-country|-]");
     process.exit(2);
   }
 } catch (err) {

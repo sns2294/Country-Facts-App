@@ -284,3 +284,29 @@ export function hashtags(specific = []) {
   }
   return out.slice(0, 5).join(" ");
 }
+
+// ---- detail maps ----
+// The countries with a country/<slug>/details/ page, each with the title of its political map and a hook that uses only what the page's
+// own density caption says (re-read the page before changing one).
+export const DETAIL_COUNTRIES = [
+  { slug: "germany", code: "DEU", political: "States and capitals", tag: "Germany", hook: "Germany’s densest places are its largest cities and the built-up land around them, at 2,500 or more people per square kilometer." },
+  { slug: "italy", code: "ITA", political: "Regions and capitals", tag: "Italy", hook: "Italy’s most crowded land is the Po plain around Milan and the coastal cities of Campania and Lazio." },
+  { slug: "brazil", code: "BRA", political: "States and capitals", tag: "Brazil", hook: "Most of Brazil’s interior and the Amazon basin are thinly settled; the densest areas lie along the Atlantic coast." },
+  { slug: "mexico", code: "MEX", political: "States and capitals", tag: "Mexico", hook: "Mexico’s densest area is the central highlands around Mexico City, Puebla and Guadalajara." },
+  { slug: "canada", code: "CAN", political: "Provinces and territories", tag: "Canada", hook: "Nearly all of Canada falls in the lowest density class: its people live in a belt along the southern border." },
+  { slug: "australia", code: "AUS", political: "States and territories", tag: "Australia", hook: "Australia’s people live along the east and southeast coasts and around Perth and Adelaide; the interior and the north are the emptiest." },
+];
+export function detailMaps(slug) {
+  const html = read(`country/${slug}/details/index.html`);
+  const defs = html.match(/<svg width="0" height="0"[^>]*><defs>([\s\S]*?)<\/defs><\/svg>/)?.[1];
+  if (!defs) throw new Error(`No shared <defs> in country/${slug}/details/index.html`);
+  const out = {};
+  for (const id of ["density", "topography", "political"]) {
+    const m = html.match(new RegExp(`<section[^>]*id="map-${id}"[\\s\\S]*?(<svg class="map-svg" viewBox="0 0 (\\d+) (\\d+)"[\\s\\S]*?</svg>)\\s*</button>`));
+    if (!m) throw new Error(`No ${id} map in country/${slug}/details/index.html`);
+    // The raster is a file beside the page: draw the dark one, inlined.
+    const svg = m[1].replace(/<image class="raster" data-light="[^"]*" data-dark="([^"]*)"/, (_, f) => `<image class="raster" href="data:image/webp;base64,${fs.readFileSync(path.join(ROOT, "country", slug, "details", f)).toString("base64")}"`);
+    out[id] = { svg, ratio: +m[2] / +m[3] };
+  }
+  return { defs, maps: out };
+}

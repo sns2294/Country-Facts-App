@@ -21,6 +21,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ANALYTICS_SNIPPET, THEME_SNIPPET, TOGGLE_SNIPPET, viewerSnippet } from "./map-page.mjs";
 import { simplifyShapes } from "./simplify-shapes.mjs";
+import { BAR_MAX, DENSITY, RELIEF, RELIEF_DARK, RELIEF_LIGHT } from "./thematic-style.mjs";
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -194,23 +195,8 @@ const PART_NAMES = { FRA: [{ name: "Corsica", box: [8.3, 41.2, 9.8, 43.2] }] };
 const D2R = Math.PI / 180;
 const WIDTH = 1000;
 const RASTER_SCALE = 1.5, DENSITY_SCALE = 1.0;
-const cssMaps = read("maps/maps.css");
-const densityBlock = cssMaps.slice(cssMaps.indexOf("/* density:start"), cssMaps.indexOf("/* density:end"));
-const palettes = [...densityBlock.matchAll(/--d0: [^}]*\}/g)].map((m) => [...m[0].matchAll(/--d(\d): (#[0-9a-f]{6})/g)].sort((a, b) => a[1] - b[1]).map((x) => x[2]));
-if (palettes.length < 2 || palettes.some((p) => p.length !== 8)) throw new Error("density palette not found in maps/maps.css");
-const DENSITY = {
-  limits: [5, 25, 100, 250, 500, 1000, 2500],
-  labels: ["Under 5", "5–25", "25–100", "100–250", "250–500", "500–1,000", "1,000–2,500", "2,500 or more"],
-  palette: { light: palettes[0], dark: palettes[1] },
-};
 const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const rgbHex = (c) => "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
-// Lowlands green, uplands yellow to tan, high ground brown, the Alps grey to white. The dark ramp is built for a dark page: darker overall, but with
-// wide steps between lowland, upland and Alpine tones so the three zones stay easy to tell apart.
-const RELIEF_LIGHT = [[0, "#8fc487"], [100, "#a9d492"], [250, "#d3e59c"], [400, "#eee7a1"], [600, "#e3c985"], [900, "#cf9f68"], [1300, "#b3794f"], [1800, "#96644a"], [2400, "#a99b96"], [3000, "#d6d0cc"], [3800, "#f4f2f0"]];
-const RELIEF_DARK = [[0, "#2c5a47"], [100, "#3d6c50"], [250, "#62855a"], [400, "#91905f"], [600, "#a38a58"], [900, "#a87550"], [1300, "#92614a"], [1800, "#8c6e66"], [2400, "#aaa09e"], [3000, "#d2cdcc"], [3800, "#f2f0f0"]];
-const RELIEF = { stops: { light: RELIEF_LIGHT, dark: RELIEF_DARK }, shade: { light: [0.5, 0.8], dark: [0.45, 0.95] }, exaggeration: 7, quality: 82 };
-const BAR_MAX = 3200;
 
 function makeProjection(C, fitPoints) {
   const LON0 = C.lon0 * D2R, LAT0 = C.lat0 * D2R;

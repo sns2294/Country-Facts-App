@@ -18,6 +18,7 @@ import { socialTags } from "./social-tags.mjs";
 import { clipHalf, key, stitch } from "./geo-util.mjs";
 import { ANALYTICS_SNIPPET, THEME_SNIPPET, TOGGLE_SNIPPET, VIEWER_SNIPPET, viewerSnippet } from "./map-page.mjs";
 import { simplifyShapes } from "./simplify-shapes.mjs";
+import { THEMATIC, buildThematic } from "./regional-thematic.mjs";
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -75,6 +76,7 @@ const REGIONS = {
     name: "Europe",
     members: countries.filter((c) => c.region === "Europe" && (c.sovereign || c.alpha3Code === "UNK") && c.alpha3Code !== "SJM").map((c) => c.alpha3Code),
     extraColoured: ["GRL"], share: { GRL: "DNK", FRO: "DNK" },
+    labelNudge: { GRL: [0, 7] }, // Greenland's two-line name sat against the top edge of the frame
     // Territories are labeled "Name (Parent)", as on the other maps. The Faroe Islands are drawn in Denmark's color (they are part of its shape, too
     // small to label in place), so they get a dot in that color and a pointer label. Svalbard lies beyond the top edge of this frame.
     // Jan Mayen is Norwegian but sits in an unnumbered shape with Svalbard (beyond the top edge, apart from Bear Island, which is not given to Norway): drawn in Norway's color, no label.
@@ -178,6 +180,7 @@ const REGIONS = {
     members: ["KAZ", "UZB", "TKM", "KGZ", "TJK", "AFG"],
     extraColoured: [], share: {},
     context: ["RUS", "CHN", "MNG", "IND", "PAK", "IRN", "AZE", "NPL"],
+    disputed: [{ group: "kashmir", label: "Kashmir (disputed)" }],
     width: 1650, lon0: 67, lat0: 43, frame: { west: 46.3, east: 87.8, south: 29.2, north: 56 },
     links: [["KAZ", "TKM"], ["TKM", "KAZ"]],
     micro: [], microFixed: {}, microSide: {},
@@ -185,7 +188,7 @@ const REGIONS = {
       { t: "Caspian Sea", lon: 51.3, lat: 41.2, rot: -75, size: 11, sp: 0.2 },
     ],
     lede: "Dots mark capital cities.",
-    noteExtra: "Drawn in the Lambert azimuthal equal-area projection. Baikonur, the space launch site Kazakhstan leases to Russia, is shown as part of Kazakhstan. Kashmir and the Siachen Glacier, which India, Pakistan and China all claim in part, are shown in gray as Natural Earth draws them, with no country label.",
+    noteExtra: "Drawn in the Lambert azimuthal equal-area projection. Baikonur, the space launch site Kazakhstan leases to Russia, is shown as part of Kazakhstan. Kashmir is disputed: India and Pakistan each administer part of it and claim all of it, and China administers Aksai Chin and the Shaksgam Valley, which India claims. The map assigns none of it to a country; it is hatched, with dashed lines where the administered parts meet. The Siachen Glacier is shown the same way.",
     projectionName: "Lambert azimuthal equal-area",
   },
   "south-america": {
@@ -212,7 +215,7 @@ const REGIONS = {
       { t: "Drake Passage", lon: -66.5, lat: -57.3, rot: 0, size: 7, sp: 0.12 },
     ],
     lede: "Dots mark capital cities. French Guiana, the Falkland Islands and South Georgia are in their parent country's color, with the parent in parentheses; an inset shows the Galápagos Islands.",
-    noteExtra: "Drawn in the Lambert azimuthal equal-area projection. French Guiana is an overseas department of France; the Falkland Islands and South Georgia and the South Sandwich Islands are British Overseas Territories, and Argentina claims them. Venezuela claims Guyana's Essequibo region, about two-thirds of Guyana; the map shows the internationally recognized border, and the dispute is pending before the International Court of Justice. Sucre is Bolivia's constitutional capital; La Paz is its seat of government.",
+    noteExtra: "Drawn in the Lambert azimuthal equal-area projection. French Guiana is an overseas department of France; the Falkland Islands and South Georgia and the South Sandwich Islands are British Overseas Territories. Argentina also claims the Falkland Islands and South Georgia and the South Sandwich Islands. Venezuela claims Guyana's Essequibo region, about two-thirds of Guyana; the map shows the internationally recognized border, and the dispute is pending before the International Court of Justice. Sucre is Bolivia's constitutional capital; La Paz is its seat of government.",
     projectionName: "Lambert azimuthal equal-area",
   },
   // Not a page: the Galápagos inset of the South America map (same code, its own projection, the main map's colors).
@@ -943,7 +946,7 @@ const INSET_HEAD = 24;
 let INSET = null, insetBox = null, insetOutline = "";
 if (R.inset) {
   const { execFileSync } = await import("node:child_process");
-  const out = execFileSync(process.execPath, [fileURLToPath(import.meta.url), R.inset.region], { env: { ...process.env, INSET_COLOURS: JSON.stringify(Object.fromEntries(colours)) }, encoding: "utf8", maxBuffer: 1 << 28 });
+  const out = execFileSync(process.execPath, [fileURLToPath(import.meta.url), R.inset.region, ...(process.argv.includes("--rasters") ? ["--rasters"] : [])], { env: { ...process.env, INSET_COLOURS: JSON.stringify(Object.fromEntries(colours)) }, encoding: "utf8", maxBuffer: 1 << 28 });
   for (const line of out.split("\n")) {
     if (line.startsWith("@@INSET@@")) INSET = JSON.parse(line.slice(9));
     else if (line.trim()) console.log(`  [inset] ${line}`);
@@ -1170,11 +1173,12 @@ function labelCountry(a3, { context }) {
     lines: R.labelLines?.[a3],
   });
   if (!fit) { unlabelled.push(a3); return; }
-  labelOut.push({ a3, name: nameOf(a3), lines: fit.lines, size: fit.size, x: fit.pos[0], y: fit.pos[1], angle: fit.angle, kind: context ? "context" : "country" });
+  if (R.labelNudge?.[a3]) { fit.pos = [fit.pos[0] + R.labelNudge[a3][0], fit.pos[1] + R.labelNudge[a3][1]]; } // R.labelNudge: a label moved a little off the spot the fit gave it (Europe's Greenland, which sat against the top edge)
   const c = Math.abs(Math.cos(fit.angle)), sn = Math.abs(Math.sin(fit.angle));
   const hw = (fit.w * c + fit.h * sn) / 2 + 1, hh = (fit.w * sn + fit.h * c) / 2 + 1;
   const ob = [fit.pos[0] - hw, fit.pos[1] - hh, fit.pos[0] + hw, fit.pos[1] + hh];
   if (fit.angle) ob.rot = { cx: fit.pos[0], cy: fit.pos[1], w: fit.w + 2, h: fit.h + 2, angle: fit.angle }; // the true tilted rectangle inside that bounding box
+  labelOut.push({ a3, name: nameOf(a3), lines: fit.lines, size: fit.size, x: fit.pos[0], y: fit.pos[1], angle: fit.angle, kind: context ? "context" : "country", ob });
   obstacles.push(ob);
 }
 // The Golan Heights (part of Syria) get their own small label and a dashed outline, on maps that ask for it.
@@ -1602,9 +1606,20 @@ const lakeOut = [];
   if (lakeOut.length) console.log(`lake names: ${lakeOut.map((l) => l.name + (l.out ? " (beside)" : "")).join(", ")}`);
 }
 
+const f1 = num;
+// ---------- Population and Terrain views (scripts/regional-thematic.mjs; only the regions listed in THEMATIC) ----------
+// A name that blocks a big city's spot on the Population view is placed again there (the political view keeps the original): refit gives it a new spot.
+const refitLabel = (l, extra) => {
+  const context = l.kind === "context";
+  return fitLabel(bigPolys(shapes.get(l.a3), l.a3), nameOf(l.a3), { maxSize: context ? CONTEXT_LABEL_MAX : 26, minSize: context ? 10 : 8.5, blocked: [...obstacles.filter((o) => o !== l.ob), ...extra], angles: context ? [0] : TILTS, lines: R.labelLines?.[l.a3] });
+};
+const TH = THEMATIC[REGION_ID]
+  ? buildThematic({ id: REGION_ID, R, WIDTH, HEIGHT, SCALE, X0, Y0, project, shapes, COLOURED, disputedGroups, labelOut, capOut, calloutOut, seaOut, lakeOut, textWidth, CAP_SIZE, CALL_SIZE, CALL_LINE, LINE_H, countryAtMask, esc, f1: num, nameOf, refitLabel, labelText: (l) => labelTextOf(l), insetBox, rastersRequested: process.argv.includes("--rasters") })
+  : null;
+const mv = (o) => (TH && TH.moved.has(o) ? " mv-pop" : ""); // an item the Population view draws again somewhere else (a big city took its spot)
+
 // ---------- SVG ----------
 
-const f1 = num;
 const pathOf = (polys) =>
   polys.map((p) => p.rings.map((r) => "M" + r.map(([x, y]) => `${f1(x)} ${f1(y)}`).join("L") + "Z").join("")).join("");
 
@@ -1616,11 +1631,11 @@ const d2 = (a) => (COARSE ? ` data-d2="${pathOf(COARSE.shapes.get(a))}"` : "");
 const landMarkup = (() => {
   const euro = COLOURED.filter((a) => shapes.has(a))
     .sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
-    .map((a) => `<path class="c c${colours.get(a)}" data-code="${a}" d="${pathOf(shapes.get(a))}"${d2(a)}><title>${esc(nameOf(a))}</title></path>`)
+    .map((a) => `<path class="c c${colours.get(a)}" data-code="${a}" d="${pathOf(shapes.get(a))}"${d2(a)}${TH && TH.noData.has(a) ? ' data-nd="1"' : ""}><title>${esc(nameOf(a))}</title></path>`)
     .join("\n      ");
   const grey = [...shapes.keys()]
     .filter((a) => !COLOURED.includes(a))
-    .map((a) => `<path class="c ctx" d="${pathOf(shapes.get(a))}"${d2(a)} />`)
+    .map((a) => `<path class="c ctx" d="${pathOf(shapes.get(a))}"${d2(a)}${TH && TH.noData.has(a) ? ' data-nd="1"' : ""} />`)
     .join("\n      ");
   return { euro, grey };
 })();
@@ -1632,34 +1647,33 @@ function textLines(lines, size) {
 }
 const spillLeaders = labelOut
   .filter((l) => l.leader)
-  .map((l) => `<line class="leader" x1="${f1(l.leader[0])}" y1="${f1(l.leader[1])}" x2="${f1(l.leader[2])}" y2="${f1(l.leader[3])}" />`)
+  .map((l) => `<line class="leader${mv(l)}" x1="${f1(l.leader[0])}" y1="${f1(l.leader[1])}" x2="${f1(l.leader[2])}" y2="${f1(l.leader[3])}" />`)
   .join("\n      ");
-const countryLabels = labelOut
-  .map((l) => {
-    const rot = l.angle ? ` rotate(${f1((l.angle * 180) / Math.PI)})` : "";
-    return `<text class="lbl ${l.kind}" transform="translate(${f1(l.x)} ${f1(l.y)})${rot}" font-size="${f1(l.size)}" dy="${f1(l.size * CAP_H * 0.5)}">${textLines(l.lines, l.size)}</text>`;
-  })
-  .join("\n      ");
+function labelTextOf(l, extraClass = "") {
+  const rot = l.angle ? ` rotate(${f1((l.angle * 180) / Math.PI)})` : "";
+  return `<text class="lbl ${l.kind}${extraClass}" transform="translate(${f1(l.x)} ${f1(l.y)})${rot}" font-size="${f1(l.size)}" dy="${f1(l.size * CAP_H * 0.5)}">${textLines(l.lines, l.size)}</text>`;
+}
+const countryLabels = labelOut.map((l) => labelTextOf(l, mv(l))).join("\n      ");
 // R.dotOnly: territories drawn as a dot even without a visible shape (Tokelau has none in the data).
 const territoryDots = (R.dots || []).filter((a) => (shapes.has(a) || (R.dotOnly || []).includes(a)) && capitalPoint(a)).map((a) => { const [x, y] = capitalPoint(a).xy; return `<circle class="c c${colours.get(a)}" cx="${f1(x)}" cy="${f1(y)}" r="2.6" />`; }).join("\n      ");
 const capMarkup = (territoryDots ? territoryDots + "\n      " : "") + capOut
-  .map((c) => `<circle class="cap" cx="${f1(c.x)}" cy="${f1(c.y)}" r="2.6" />` + (c.name ? `<text class="capname" x="${f1(c.nx)}" y="${f1(c.ny)}" text-anchor="${c.anchor}" font-size="${CAP_SIZE}">${esc(c.name)}</text>` : ""))
+  .map((c) => `<circle class="cap" cx="${f1(c.x)}" cy="${f1(c.y)}" r="2.6" />` + (c.name ? `<text class="capname${TH && c._nameOwner && TH.moved.has(c._nameOwner) ? " mv-pop" : ""}" x="${f1(c.nx)}" y="${f1(c.ny)}" text-anchor="${c.anchor}" font-size="${CAP_SIZE}">${esc(c.name)}</text>` : ""))
   .join("\n      ");
-const calloutLines = [...calloutOut.map((c) => [c.x, c.y, c.nx, c.ny]), ...capOut.filter((c) => c.leader).map((c) => c.leader)]
-  .map((l) => `<line class="leader" x1="${f1(l[0])}" y1="${f1(l[1])}" x2="${f1(l[2])}" y2="${f1(l[3])}" />`)
+const calloutLines = [...calloutOut.map((c) => [c.x, c.y, c.nx, c.ny, mv(c)]), ...capOut.filter((c) => c.leader).map((c) => c.leader)]
+  .map((l) => `<line class="leader${l[4] || ""}" x1="${f1(l[0])}" y1="${f1(l[1])}" x2="${f1(l[2])}" y2="${f1(l[3])}" />`)
   .join("\n      ");
 const calloutTexts = calloutOut
   .map((c) => {
     const cx = (c.box[0] + c.box[2]) / 2;
     const top = (c.box[1] + c.box[3]) / 2 - ((c.lines.length - 1) * CALL_LINE) / 2 + CALL_SIZE * 0.36;
     const tspans = c.lines.map((l, i) => `<tspan x="${f1(cx)}" y="${f1(top + i * CALL_LINE)}">${esc(l)}</tspan>`).join("");
-    return `<text class="lbl small" font-size="${CALL_SIZE}" text-anchor="middle">${tspans}</text>`;
+    return `<text class="lbl small${mv(c)}" font-size="${CALL_SIZE}" text-anchor="middle">${tspans}</text>`;
   })
   .join("\n      ");
 const calloutMarkup = `${calloutLines}\n      ${calloutTexts}`; // every line first, so a text's halo cuts any line that passes behind it
 
 const seaMarkup = seaOut
-  .map((s) => `<text class="sea" transform="translate(${f1(s.x)} ${f1(s.y)}) rotate(${s.rot})" text-anchor="middle" font-size="${s.size}" letter-spacing="${s.sp}em">${esc(s.t)}</text>`)
+  .map((s, i) => `<text class="sea${TH && TH.seaHide.has(i) ? " " + TH.seaHide.get(i) : ""}" transform="translate(${f1(s.x)} ${f1(s.y)}) rotate(${s.rot})" text-anchor="middle" font-size="${s.size}" letter-spacing="${s.sp}em">${esc(s.t)}</text>`)
   .join("\n      ");
 
 const disputedMarkup = disputedGroups.map((g) => {
@@ -1682,7 +1696,7 @@ const lakeMarkup = lakes.length ? `<g class="lakes">
       </g>
       ` : "";
 const lakeLabelMarkup = lakeOut.length ? `<g class="lake-names">
-      ${lakeOut.map((l) => `<text class="sea${l.out ? " out" : ""}" transform="translate(${f1(l.x)} ${f1(l.y)}) rotate(${f1(l.rot)})" text-anchor="middle" dy="${f1(l.size * 0.35)}" font-size="${l.size}" letter-spacing="0.08em">${l.lines.length === 1 ? esc(l.lines[0]) : l.lines.map((t, i) => `<tspan x="0" dy="${f1(i === 0 ? -((l.lines.length - 1) * l.size * LINE_H) / 2 : l.size * LINE_H)}">${esc(t)}</tspan>`).join("")}</text>`).join("\n      ")}
+      ${lakeOut.map((l) => `<text class="sea${l.out ? " out" : ""}${mv(l)}" transform="translate(${f1(l.x)} ${f1(l.y)}) rotate(${f1(l.rot)})" text-anchor="middle" dy="${f1(l.size * 0.35)}" font-size="${l.size}" letter-spacing="0.08em">${l.lines.length === 1 ? esc(l.lines[0]) : l.lines.map((t, i) => `<tspan x="0" dy="${f1(i === 0 ? -((l.lines.length - 1) * l.size * LINE_H) / 2 : l.size * LINE_H)}">${esc(t)}</tspan>`).join("")}</text>`).join("\n      ")}
       </g>
       ` : "";
 const golanOutline = golanShape ? `<path class="golan-line" d="${pathOf(golanShape)}" />` : "";
@@ -1690,7 +1704,7 @@ const body = `<rect class="ocean" width="${WIDTH}" height="${HEIGHT}" />
       <g class="seas">
       ${seaMarkup}
       </g>
-      <g class="land" filter="url(#shadow)">
+      ${TH ? TH.rasters + "\n      " : ""}<g class="land" filter="url(#shadow)">
       ${landMarkup.grey}
       ${landMarkup.euro}
       </g>
@@ -1703,7 +1717,7 @@ const body = `<rect class="ocean" width="${WIDTH}" height="${HEIGHT}" />
       </g>
       <g class="capitals">
       ${capMarkup}
-      </g>`;
+      </g>${TH ? "\n      " + TH.views : ""}`;
 
 if (R.fragment) {
   // The inset: hand the drawing and the geographic outline of its rectangle back to the main map's run.
@@ -1736,11 +1750,12 @@ const insetMarkup = INSET
       </g>`
   : "";
 
-const svg = `<svg class="map-svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="map-title map-desc" xmlns="http://www.w3.org/2000/svg">
+const svg = `<svg class="map-svg" viewBox="0 0 ${WIDTH} ${HEIGHT}"${TH ? ' data-view="political"' : ""} role="img" aria-labelledby="map-title map-desc" xmlns="http://www.w3.org/2000/svg">
     <title id="map-title">Political map of ${R.name}</title>
     <desc id="map-desc">${R.name}'s countries, each in a color that differs from its neighbors, with country names, capital cities and the surrounding seas labeled.${INSET ? " An inset enlarges the Levant." : ""}</desc>
-    <defs>${disputedGroups.length ? `
-      <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="hatch-line" x1="0" y1="0" x2="0" y2="5" /></pattern>` : ""}
+    <defs>${TH ? "\n      " + TH.defs : ""}${TH && disputedGroups.some((g) => g.shapes.length) ? `
+      <mask id="th-nodisp" maskUnits="userSpaceOnUse" x="0" y="0" width="${WIDTH}" height="${HEIGHT}"><rect width="${WIDTH}" height="${HEIGHT}" fill="#fff" />${disputedGroups.filter((g) => g.shapes.length).map((g) => `<path d="${pathOf(g.shapes)}" fill="#000" />`).join("")}</mask>` : ""}${disputedGroups.length ? `
+      <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="hatch-line" x1="0" y1="0" x2="0" y2="5" /><line class="hatch-line-b" x1="1.4" y1="0" x2="1.4" y2="5" /></pattern>` : ""}
       <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="1.5" dy="3" stdDeviation="3" class="shadow-flood" /></filter>
       <clipPath id="frame"><rect width="${WIDTH}" height="${HEIGHT}" rx="14" /></clipPath>
     </defs>
@@ -1785,12 +1800,12 @@ ${INDEXABLE ? "" : `  <meta name="robots" content="noindex" />\n`}  <meta proper
     <section class="page-card map-card">
       <a class="map-back" href="../">← All maps</a>
       <h1>Political map of ${R.name}</h1>
-      <p class="map-lede">${EUROPE.filter((a) => shapes.has(a)).length} ${R.unit || "countries"}, each colored differently from its neighbors. ${R.lede}</p>
+      <p class="map-lede">${EUROPE.filter((a) => shapes.has(a)).length} ${R.unit || "countries"}, each colored differently from its neighbors. ${R.lede}</p>${TH ? "\n      " + TH.ledes : ""}
       <p class="map-hint"><span class="hint-touch">Tap the map to open it full size, then pinch to zoom.</span><span class="hint-mouse">Click the map to open it full screen, then scroll to zoom and drag to move.</span></p>
-      <button type="button" class="map-open" id="map-open" style="--ratio:${(WIDTH / HEIGHT).toFixed(4)}" aria-label="Open the map full size">
+      ${TH ? TH.tabs + "\n      " : ""}<button type="button" class="map-open" id="map-open" style="--ratio:${(WIDTH / HEIGHT).toFixed(4)}" aria-label="Open the map full size">
   ${svg}
       </button>
-      <p class="map-note">Borders: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a> (public domain). Capital cities: Natural Earth populated places. ${R.noteExtra}</p>
+      <p class="map-note">Borders: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a> (public domain). Capital cities: Natural Earth populated places. ${R.noteExtra}</p>${TH ? "\n      " + TH.note : ""}
     </section>
   <div class="map-viewer" id="map-viewer" role="dialog" aria-modal="true" aria-label="Map of ${R.name}, full size" hidden>
     <div class="map-viewer-bar">
@@ -1808,13 +1823,13 @@ ${INDEXABLE ? "" : `  <meta name="robots" content="noindex" />\n`}  <meta proper
   <footer class="site-footer">
     <p class="data-credits">
       Data:
-      <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a>.
+      <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a>${TH ? "," + TH.credit : "."}
     </p>
     <p class="footer-feedback"><a href="mailto:hello@countryfacts.app">Send feedback</a> <span aria-hidden="true">·</span> <a href="https://ko-fi.com/countryfacts" target="_blank" rel="noopener">☕ Support Country Facts</a></p>
   </footer>
   <script>${R.coarse ? viewerSnippet({ coarseBelow: R.coarseBelow }) : VIEWER_SNIPPET}</script>
   <script>${TOGGLE_SNIPPET}</script>
-${ANALYTICS_SNIPPET}
+${TH ? `  <script>${TH.script}</script>\n` : ""}${ANALYTICS_SNIPPET}
 </body>
 </html>
 `;

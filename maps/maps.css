@@ -172,3 +172,56 @@ html.map-viewer-open, html.map-viewer-open body { overflow: hidden; overscroll-b
 .maps-page .crowded-row .val { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .maps-page .crowded-row .val b { color: var(--text); font-weight: 600; }
 /* density:end */
+
+/* thematic:start (the Population and Terrain views of the regional maps; written by hand, used by scripts/regional-thematic.mjs).
+   One SVG, three views: the political map is the default; svg[data-view] switches the land to see-through borders over a raster layer.
+   Colors match the country detail pages (country-details.css): same density palette, relief ramp, legend boxes and neighbour veil. */
+.maps-page { --th-hatch-line: rgba(15, 15, 15, 0.85); --th-veil: rgba(231, 228, 220, 0.84); --th-halo: rgba(255, 255, 255, 0.8); --th-border: rgba(60, 50, 40, 0.5); --range: #4a3f35; --range-halo: rgba(255, 255, 255, 0.7); }
+:root.dark .maps-page { --th-hatch-line: rgba(255, 255, 255, 0.9); --th-veil: rgba(15, 26, 36, 0.8); --th-halo: rgba(0, 0, 0, 0.75); --th-border: rgba(255, 255, 255, 0.5); --range: #e9e2d9; --range-halo: rgba(0, 0, 0, 0.8); }
+.maps-page .view-tabs { display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 0.75rem; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 999px; background: var(--surface); }
+.maps-page .view-tabs[hidden] { display: none; }
+.maps-page .view-tab { min-height: 2.2rem; padding: 0.3rem 1rem; border: 0; border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: 0.92rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.maps-page .view-tab:hover { background: rgba(128, 128, 128, 0.14); }
+.maps-page .view-tab[aria-selected="true"] { background: var(--accent); color: var(--bg); font-weight: 600; }
+.maps-page .view-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.maps-page .view-text[hidden] { display: none; }
+.map-svg .th-layer, .map-svg .th-view { display: none; }
+.map-svg[data-view="population"] .th-population, .map-svg[data-view="terrain"] .th-terrain { display: inline; }
+/* the land is see-through (the raster below shows) with thin borders; countries that are only context are veiled, as neighbours are on the detail pages */
+.map-svg[data-view="population"] .land, .map-svg[data-view="terrain"] .land { filter: none; }
+.map-svg[data-view="population"] .land .c, .map-svg[data-view="terrain"] .land .c { fill: none; stroke: var(--th-border); stroke-width: 0.8; }
+.map-svg[data-view="population"] .land .c.ctx, .map-svg[data-view="terrain"] .land .c.ctx { fill: var(--th-veil); }
+/* a disputed area is not veiled: the raster shows through, with the neutral hatching and its dashed lines drawn on top (a lighter hatch than the political map's, so the data stays readable) */
+.map-svg[data-view="population"] .disp, .map-svg[data-view="terrain"] .disp, .map-svg[data-view="population"] .disp-dot, .map-svg[data-view="terrain"] .disp-dot { fill: none; }
+/* (a context country's veil is cut away where a disputed area lies, as China's is over Aksai Chin, so the raster shows there too) */
+.map-svg[data-view="population"] .land .c.ctx, .map-svg[data-view="terrain"] .land .c.ctx { mask: url(#th-nodisp); }
+.map-svg .hatch-line-b { display: none; }
+/* two strokes side by side (a dark one and a light one), so the hatching shows on snow and on dark ground alike */
+.map-svg[data-view="population"] .hatch-line, .map-svg[data-view="terrain"] .hatch-line { stroke: rgba(15, 15, 15, 0.62); stroke-width: 0.85; }
+.map-svg[data-view="population"] .hatch-line-b, .map-svg[data-view="terrain"] .hatch-line-b { display: inline; stroke: rgba(255, 255, 255, 0.78); stroke-width: 0.85; }
+.map-svg[data-view="population"] .disp-line, .map-svg[data-view="terrain"] .disp-line { stroke: var(--th-hatch-line); stroke-width: 1.3; }
+.map-svg[data-view="population"] .lbl, .map-svg[data-view="terrain"] .lbl { stroke: var(--th-halo); stroke-width: 3px; }
+.map-svg[data-view="population"] .lbl.context, .map-svg[data-view="terrain"] .lbl.context { fill: var(--label); opacity: 0.75; }
+.map-svg[data-view="population"] .capname, .map-svg[data-view="terrain"] .capname { stroke: var(--th-halo); stroke-width: 3px; }
+.map-svg[data-view="population"] .sea.h-pop, .map-svg[data-view="terrain"] .sea.h-ter { display: none; }
+/* water names in the thematic views: a little darker than on the political map (4.5:1 on the sea), and those drawn on land (a lake named beside it) in the label color with the firm halo */
+.maps-page .map-svg[data-view="population"], .maps-page .map-svg[data-view="terrain"] { --sea-text: #35627e; }
+:root.dark .maps-page .map-svg[data-view="population"], :root.dark .maps-page .map-svg[data-view="terrain"] { --sea-text: #8db6d2; }
+.map-svg[data-view="population"] .sea.out, .map-svg[data-view="terrain"] .sea.out { fill: var(--label); stroke: var(--th-halo); stroke-width: 3px; font-weight: 600; }
+.map-svg .th-city { fill: var(--cap-fill); stroke: var(--cap-ring); stroke-width: 1.3; }
+.map-svg .th-cityname { font-weight: 700; fill: var(--label); stroke: var(--th-halo); stroke-width: 3px; paint-order: stroke; stroke-linejoin: round; pointer-events: none; }
+.map-svg .th-range { font-style: italic; font-weight: 700; fill: var(--range); stroke: var(--range-halo); stroke-width: 2.4px; paint-order: stroke; stroke-linejoin: round; pointer-events: none; }
+.map-svg .legend-sw.nodata { fill: url(#th-nodata); stroke: var(--legend-line); stroke-width: 0.6; }
+.maps-page { --nd-bg: #eceae4; --nd-dot: #77716a; }
+:root.dark .maps-page { --nd-bg: #2b333b; --nd-dot: #98a1a9; }
+.map-svg .th-nd-bg { fill: var(--nd-bg); } .map-svg .th-nd-dot { fill: var(--nd-dot); }
+.map-svg[data-view="population"] .land .c[data-nd], .map-svg[data-view="population"] .land .c.ctx[data-nd] { fill: url(#th-nodata); }
+.map-svg[data-view="population"] .mv-pop { display: none; }
+/* pointer lines on the two data views: a stronger stroke with a light halo, so a name never looks cut off from its country */
+.map-svg[data-view="population"] .leader, .map-svg[data-view="terrain"] .leader { stroke: var(--label); stroke-width: 1.2; filter: drop-shadow(0 0 1.2px var(--th-halo)) drop-shadow(0 0 1.2px var(--th-halo)); }
+.map-svg .tick { stroke: var(--label); stroke-width: 1; }
+.map-svg .tick-text { font-size: 10.5px; }
+.map-svg .relief-d { display: none; }
+:root.dark .map-svg .relief-d { display: inline; }
+:root.dark .map-svg .relief-l { display: none; }
+/* thematic:end */

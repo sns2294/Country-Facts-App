@@ -58,6 +58,13 @@ const LANGUAGE_FIXES = {
   CW: { "(Eastern) Punjabi": "Papiamento" },
 };
 
+// Capital names where countries.dev uses an older spelling. Keyed by alpha2 code. Mongolia: countries.dev says "Ulan Bator"; the CIA
+// World Factbook (east-n-southeast-asia/mg.json, Government > Capital > name) writes "Ulaanbaatar", the modern standard spelling. The
+// map labels come from map-data/capitals.json, which carries the same spelling.
+const CAPITAL_NAME_OVERRIDES = {
+  MN: "Ulaanbaatar",
+};
+
 // Burkina Faso made its national languages official and French a working
 // language (constitutional change adopted December 2023); countries.dev still
 // lists French first. Whole-list replacements, keyed by alpha2 code.
@@ -569,7 +576,7 @@ async function main() {
         alpha2Code: iso2,
         alpha3Code: c.alpha3Code || null,
         numericCode: c.numericCode || null,
-        capital: c.capital || null,
+        capital: CAPITAL_NAME_OVERRIDES[iso2] || c.capital || null,
         region: PLACE_OVERRIDES[iso2] ? PLACE_OVERRIDES[iso2].region : c.region || null,
         subregion: PLACE_OVERRIDES[iso2]
           ? PLACE_OVERRIDES[iso2].subregion

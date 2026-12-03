@@ -403,7 +403,7 @@ export function renderSlides(slides) {
 const DETAILS_CSS = read("country-details.css");
 const LABEL_SCALE = 1.5;
 export function detailMapSlide({ title, countryName, mapId, defs, svg, ratio, page }) {
-  const maxW = 1000, maxH = 985, bandTop = 270;
+  const maxW = 1000, maxH = 960, bandTop = 270;
   const w = Math.min(maxW, Math.round(maxH * ratio)), h = Math.round(w / ratio);
   const top = bandTop + Math.round((maxH - h) * 0.35); // a little closer to the header than the footer
   // The legend is enlarged for the map's scale on the slide (so its text is the same size on every country), within limits.

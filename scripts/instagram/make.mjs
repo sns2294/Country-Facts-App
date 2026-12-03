@@ -116,7 +116,7 @@ function detailPost(name, base = OUT) {
   const c = findCountry(e.code), { defs, maps } = detailMaps(e.slug);
   const titles = [["density", "Where people live"], ["topography", "The lay of the land"], ["political", e.political]];
   const slides = titles.map(([id, title], i) => detailMapSlide({ title, countryName: nameOf(c), mapId: id, defs, svg: maps[id].svg, ratio: maps[id].ratio, page: `${i + 1}/3` }));
-  const caption = `${e.hook} ${flagEmoji(c)} Swipe for the terrain and the ${e.unit} 👉
+  const caption = `${e.hook} ${flagEmoji(c)} ${e.spot ? `${e.spot} ` : ""}Swipe for the terrain and the ${e.unit} 👉
 
 Full maps at countryfacts.app, link in bio.
 

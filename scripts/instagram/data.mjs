@@ -287,9 +287,9 @@ export function hashtags(specific = []) {
 
 // ---- detail maps ----
 // The countries with a country/<slug>/details/ page, each with the title of its political map and a hook that uses only what the page's
-// own density caption says (re-read the page before changing one).
+// own density caption says (re-read the page before changing one). `spot` is an optional second sentence, placed after the flag.
 export const DETAIL_COUNTRIES = [
-  { slug: "germany", unit: "states", code: "DEU", political: "States and capitals", tag: "Germany", hook: "In Germany’s biggest cities, 2,500 or more people share every square kilometer, and the crowding spills into the built-up land around them." },
+  { slug: "germany", unit: "states", code: "DEU", political: "States and capitals", tag: "Germany", hook: "About 83.5 million people live in Germany", spot: "Spot the dark clusters: the Ruhr around Essen and Dortmund, plus Berlin, Hamburg, Munich and Frankfurt." },
   { slug: "italy", unit: "regions", code: "ITA", political: "Regions and capitals", tag: "Italy", hook: "Italy’s people pile into the Po plain around Milan and the coastal cities of Campania and Lazio." },
   { slug: "brazil", unit: "states", code: "BRA", political: "States and capitals", tag: "Brazil", hook: "Most of Brazil’s interior and the Amazon basin is thinly settled; the crowds are along the Atlantic coast." },
   { slug: "mexico", unit: "states", code: "MEX", political: "States and capitals", tag: "Mexico", hook: "Mexico’s people cluster in the central highlands around Mexico City, Puebla and Guadalajara, while much of the north and Baja California have far fewer." },

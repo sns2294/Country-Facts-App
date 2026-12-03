@@ -84,10 +84,11 @@ const landlocked = (() => {
     const c = byNumeric.get(String(g.id).padStart(3, "0"));
     if (c?.sovereign && arcs[i].every((a) => users.get(a) >= 2)) out.add(c.alpha3Code);
   });
-  // The shapes cannot prove these (a stretch of their border with China or India is not shared with the neighbour's outline in the 50m
-  // data: Laos along its China border, for one), but none of them has any coast at all, so they are added by hand. The Caspian states
-  // (Kazakhstan, Azerbaijan, Turkmenistan) stay out: they have a Caspian shore.
-  for (const code of ["LAO", "AFG", "BTN", "MNG", "NPL", "TJK"]) out.add(code);
+  // The shapes cannot prove these, so they are added by hand. Laos, Afghanistan, Bhutan, Mongolia, Nepal and Tajikistan: a stretch of their
+  // border with China or India is not shared with the neighbour's outline in the 50m data, but they have no coast at all. Kazakhstan,
+  // Azerbaijan and Turkmenistan: they have a Caspian shore, but the Caspian has no outlet to the ocean and they are standardly classed as
+  // landlocked (Kazakhstan is the largest landlocked country).
+  for (const code of ["LAO", "AFG", "BTN", "MNG", "NPL", "TJK", "KAZ", "AZE", "TKM"]) out.add(code);
   return out;
 })();
 // A landlocked country with a single neighbour lies wholly inside it (Vatican City and San Marino in Italy, Lesotho in South Africa).
@@ -125,6 +126,7 @@ export function funFacts(c) {
     const more = sovereign.filter((x) => neighbourCodes(x).length > nb).length;
     add(70 + Math.min(nb, 14), `${name} borders ${nb} other countries${more ? `, and only ${more} ${more === 1 ? "country has" : "countries have"} more` : ", more than any other country"}.`);
   }
+  if (landlocked.has(c.alpha3Code) && !host && rankBy(c, areaOf, sovereign.filter((x) => landlocked.has(x.alpha3Code))) === 1) add(80, `The largest landlocked country in the world, by area.`);
   // "Landlocked" already means no coast, so the wording never adds "no coast on the sea".
   if (landlocked.has(c.alpha3Code) && !host) add(66, nb >= 1 ? `${name} is landlocked, sharing borders with ${plural(nb, "other country", "other countries")}.` : `${name} is landlocked.`);
 

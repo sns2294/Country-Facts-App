@@ -126,7 +126,10 @@ export function funFacts(c) {
     const more = sovereign.filter((x) => neighbourCodes(x).length > nb).length;
     add(70 + Math.min(nb, 14), `${name} borders ${nb} other countries${more ? `, and only ${more} ${more === 1 ? "country has" : "countries have"} more` : ", more than any other country"}.`);
   }
-  if (landlocked.has(c.alpha3Code) && !host && rankBy(c, areaOf, sovereign.filter((x) => landlocked.has(x.alpha3Code))) === 1) add(80, `The largest landlocked country in the world, by area.`);
+  if (landlocked.has(c.alpha3Code) && !host && rankBy(c, areaOf, sovereign.filter((x) => landlocked.has(x.alpha3Code))) === 1) add(82, `The largest landlocked country in the world, by area.`);
+  // Scored 82, not just above the 75 of the plain population-rank fact: the picker chooses at random among facts within 6 of the best, so
+  // this must clear it by more than that for the landlocked fact to be the one used.
+  if (landlocked.has(c.alpha3Code) && !host && rankBy(c, popOf, sovereign.filter((x) => landlocked.has(x.alpha3Code))) === 1) add(82, `The most populous landlocked country in the world.`);
   // "Landlocked" already means no coast, so the wording never adds "no coast on the sea".
   if (landlocked.has(c.alpha3Code) && !host) add(66, nb >= 1 ? `${name} is landlocked, sharing borders with ${plural(nb, "other country", "other countries")}.` : `${name} is landlocked.`);
 

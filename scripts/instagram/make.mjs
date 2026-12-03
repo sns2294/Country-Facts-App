@@ -5,7 +5,8 @@
 //   node scripts/instagram/make.mjs quiz <outline|flag|capital> [code]   quiz post: question slide, answer slide, caption.txt
 //   node scripts/instagram/make.mjs map <map-id>          a map fitted to 4:5 with its title, plus caption.txt
 //   node scripts/instagram/make.mjs detail [country]      detail maps carousel (density, topography, political) from country/<slug>/details/: 3 slides + caption.txt
-//   node scripts/instagram/make.mjs week                  one of each (country, quiz, map, detail maps) into instagram-posts/<date>-week/
+//   node scripts/instagram/make.mjs week                  3 posts into instagram-posts/<date>-week/: country, quiz, and a map post that alternates
+//                                                         week by week between a regional map and a detail-maps post (first detail week: 2026-12-07)
 //
 // Images are 1080x1350 PNGs in the site's dark style, drawn by headless Chrome from our own maps, country pages and flag-icons flags
 // (MIT); the disputed-area rules are the site's because the maps and locator shapes are the site's own. No emoji are drawn into images.
@@ -108,10 +109,15 @@ ${hashtags(m.kind ? [m.name, "World Map", "Data Visualization"] : [MAP_TAG[id] |
   write(path.join(base, `${today}-map-${id}`), slides, caption);
 }
 
-// Detail maps: the countries that have a details page. Without a country, the week rotates through them (one per calendar week).
+// Weeks are counted from the first detail-maps week (Monday 2026-12-07): even weeks make a detail-maps post, odd weeks a regional map.
+// The detail-maps countries rotate, one per detail week, in the order of DETAIL_COUNTRIES (Germany first).
+const WEEK_MS = 7 * 24 * 3600 * 1000;
+const weeksSince = Math.floor((Date.now() - Date.UTC(2026, 11, 7)) / WEEK_MS);
+const isDetailWeek = ((weeksSince % 2) + 2) % 2 === 0;
+// Detail maps: the countries that have a details page. Without a country, the next one in the rotation.
 function detailPost(name, base = OUT) {
-  const week = Math.floor(Date.now() / (7 * 24 * 3600 * 1000));
-  const e = name ? DETAIL_COUNTRIES.find((x) => [x.slug, x.code.toLowerCase(), findCountry(x.code).alpha2Code.toLowerCase()].includes(String(name).toLowerCase())) : DETAIL_COUNTRIES[week % DETAIL_COUNTRIES.length];
+  const week = ((Math.floor(weeksSince / 2) % DETAIL_COUNTRIES.length) + DETAIL_COUNTRIES.length) % DETAIL_COUNTRIES.length;
+  const e = name ? DETAIL_COUNTRIES.find((x) => [x.slug, x.code.toLowerCase(), findCountry(x.code).alpha2Code.toLowerCase()].includes(String(name).toLowerCase())) : DETAIL_COUNTRIES[week];
   if (!e) throw new Error(`No detail pages for "${name}". Countries: ${DETAIL_COUNTRIES.map((x) => x.slug).join(", ")}`);
   const c = findCountry(e.code), { defs, maps } = detailMaps(e.slug);
   const titles = [["density", "Where people live"], ["topography", "The lay of the land"], ["political", e.political]];
@@ -135,8 +141,11 @@ try {
     const [qType, qCode] = d ? d.split(":") : [];
     countryPost(b && b !== "-" ? b : null, base);
     quizPost(qType || pick(["outline", "flag", "capital"]), qCode, base);
-    mapPost(a || pick(ALL_MAPS).id, base);
-    detailPost(f && f !== "-" ? f : null, base);
+    // The third post: a named map or detail country if one is given, otherwise this week's turn in the alternation.
+    if (a && a !== "-") mapPost(a, base);
+    else if (f && f !== "-") detailPost(f, base);
+    else if (isDetailWeek) detailPost(null, base);
+    else mapPost(pick(ALL_MAPS).id, base);
   } else {
     console.error("Usage: make.mjs country [code] | quiz <outline|flag|capital> [code] | map <map-id> | detail [country] | week [map-id|-] [country|-] [quiz-type[:code]] [detail-country|-]");
     process.exit(2);

@@ -64,7 +64,12 @@ html.map-viewer-open, html.map-viewer-open body { overflow: hidden; overscroll-b
 .map-viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.75rem; padding-top: max(0.5rem, env(safe-area-inset-top)); background: var(--bg); color: var(--text); border-bottom: 1px solid var(--border-ui, rgba(128, 128, 128, 0.3)); }
 .map-viewer-help { font-size: 0.85rem; color: var(--text-muted); }
 .map-viewer-buttons { display: flex; gap: 0.4rem; }
-.map-viewer-buttons button { min-width: 2.5rem; height: 2.5rem; padding: 0 0.6rem; border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 0.6rem; background: var(--card-bg, var(--bg)); color: var(--text); font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.map-viewer-buttons button { min-width: 2.75rem; height: 2.75rem; padding: 0 0.6rem; border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 0.6rem; background: var(--card-bg, var(--bg)); color: var(--text); font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.map-viewer.vv-zoomed .map-viewer-bar { position: absolute; top: 0; left: 0; z-index: 2; box-sizing: border-box; padding: 6px 8px; background: transparent; border: 0; justify-content: flex-end; pointer-events: none; }
+.map-viewer.vv-zoomed .map-viewer-help { display: none; }
+.map-viewer.vv-zoomed .map-viewer-buttons { pointer-events: auto; gap: 8px; }
+.map-viewer.vv-zoomed .map-viewer-buttons button { min-width: 44px; height: 44px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+.map-viewer.vv-zoomed.vv-tight .map-viewer-buttons button:not([id$="map-close"]) { display: none; }
 .map-viewer-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 .map-viewer-stage { position: relative; flex: 1; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 .map-viewer-stage .map-svg { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; will-change: transform; }

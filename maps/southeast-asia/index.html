@@ -232,7 +232,19 @@ if(!open||!viewer||!stage)return;
 var svg=null,s=1,tx=0,ty=0,base=1,w0=0,h0=0,MAX=10,minS=1,pts={},last=null,pushed=false,pinch=null,sz=[0,0],org=[0,0],raf=0,vb0=[0,0,1,1],k0=1,st=0,mx=0,my=0,EW=0,EH=0,bs=1,btx=0,bty=0;
 // The stage's size and position are measured once (on open, on resize, and when a ResizeObserver reports a change), never during a gesture:
 // a layout read between touch events would force a layout every time.
-function measure(){var r=stage.getBoundingClientRect();sz=[r.width,r.height];org=[r.left,r.top]}
+var zf=1; // scale the viewer is drawn at while the page is pinch-zoomed (1 / the page zoom), see vvFit
+function measure(){var r=stage.getBoundingClientRect();sz=[r.width/zf,r.height/zf];org=[r.left,r.top]}
+// If the page itself is pinch-zoomed (browser zoom), a fixed element is still laid out against the whole page, so the viewer and its close button could lie
+// off the part of the page that is on screen, with no way to zoom the page back out. While the page is zoomed the viewer is therefore laid out at the
+// size of the screen it would have unzoomed, then scaled by 1/zoom and moved onto the visual viewport (what is actually on screen); it follows that as it
+// moves. When the page is not zoomed it is left to the stylesheet (inset 0). Pointer positions and the stage's size are corrected by the same factor (zf).
+var vv=window.visualViewport,vvRaf=0;
+function vvFit(){vvRaf=0;if(viewer.hidden)return;var v=window.visualViewport,x=viewer.style,z=1;
+ if(v&&v.scale>1.005){z=1/v.scale;x.left=v.offsetLeft+"px";x.top=v.offsetTop+"px";x.width=v.width*v.scale+"px";x.height=v.height*v.scale+"px";x.right=x.bottom="auto";x.transformOrigin="0 0";x.transform="scale("+z+")"}
+ else{x.left=x.top=x.width=x.height=x.right=x.bottom=x.transformOrigin=x.transform=""}
+ var was=zf;zf=z;if(svg){measure();if(was!==z)apply(true)}}
+function vvSchedule(){if(!vvRaf)vvRaf=requestAnimationFrame(vvFit)}
+function vvOn(on){if(!vv)return;var f=on?"addEventListener":"removeEventListener";vv[f]("resize",vvSchedule);vv[f]("scroll",vvSchedule)}
 function size(){return sz}
 function clamp(){var sz=size(),W=w0*s,H=h0*s;
  tx=W<=sz[0]?(sz[0]-W)/2:Math.min(0,Math.max(sz[0]-W,tx));ty=H<=sz[1]?(sz[1]-H)/2:Math.min(0,Math.max(sz[1]-H,ty))}
@@ -263,9 +275,9 @@ function fit(){measure();var ratio=vb0[3]/vb0[2];w0=sz[0];h0=w0*ratio;k0=w0/vb0[
 function show(){svg=open.querySelector("svg").cloneNode(true);svg.removeAttribute("class");svg.setAttribute("class","map-svg map-svg-big");
  svg.style.minWidth="0";
  // The page map's soft shadow under the land is an SVG filter, which the browser has to run again on every re-draw of a big, zoomed picture; the full-screen copy goes without it.
- Array.prototype.forEach.call(svg.querySelectorAll('[filter="url(#shadow)"]'),function(g){g.removeAttribute("filter")});var v=svg.viewBox.baseVal;vb0=[v.x,v.y,v.width,v.height];bs=1;btx=bty=0;stage.innerHTML="";stage.appendChild(svg);viewer.hidden=false;document.documentElement.classList.add("map-viewer-open");
+ Array.prototype.forEach.call(svg.querySelectorAll('[filter="url(#shadow)"]'),function(g){g.removeAttribute("filter")});var v=svg.viewBox.baseVal;vb0=[v.x,v.y,v.width,v.height];bs=1;btx=bty=0;stage.innerHTML="";stage.appendChild(svg);viewer.hidden=false;vvOn(true);vvFit();document.documentElement.classList.add("map-viewer-open");
  fit();document.getElementById("map-close").focus();try{history.pushState({mapViewer:1},"");pushed=true}catch(e){}}
-function hide(fromPop){if(viewer.hidden)return;if(raf){cancelAnimationFrame(raf);raf=0}clearTimeout(st);viewer.hidden=true;document.documentElement.classList.remove("map-viewer-open");stage.innerHTML="";svg=null;
+function hide(fromPop){if(viewer.hidden)return;if(raf){cancelAnimationFrame(raf);raf=0}clearTimeout(st);viewer.hidden=true;vvOn(false);if(vvRaf){cancelAnimationFrame(vvRaf);vvRaf=0}viewer.style.cssText="";zf=1;document.documentElement.classList.remove("map-viewer-open");stage.innerHTML="";svg=null;
  if(pushed&&!fromPop){pushed=false;try{history.back()}catch(e){}}pushed=false;open.focus()}
 open.addEventListener("click",show);
 window.addEventListener("popstate",function(){if(!viewer.hidden)hide(true)});
@@ -293,13 +305,27 @@ document.getElementById("map-zoom-out").addEventListener("click",function(){var 
 document.getElementById("map-zoom-reset").addEventListener("click",function(){fit()});
 window.addEventListener("resize",function(){if(!viewer.hidden)fit()});
 if(window.ResizeObserver)new ResizeObserver(function(){if(svg&&!viewer.hidden){var home=s<=minS*1.0001;if(home)fit();else{measure();apply(true)}}}).observe(stage);
-function rel(e){return[e.clientX-org[0],e.clientY-org[1]]}
-stage.addEventListener("pointerdown",function(e){stage.setPointerCapture(e.pointerId);pts[e.pointerId]=rel(e);last=null;pinch=null});
+function rel(e){return[(e.clientX-org[0])/zf,(e.clientY-org[1])/zf]}
+// Ways out besides the close button, Escape and Back: a short tap on the empty background (outside the map's own picture, e.g. the bands above and below
+// it when the whole map is in view), and pinching in past the smallest size (fingers together at "whole map" size, by a clear margin).
+var tap=null,shrink=1,closeOnUp=false,bgTap=false;
+stage.addEventListener("pointerdown",function(e){try{stage.setPointerCapture(e.pointerId)}catch(x){}pts[e.pointerId]=rel(e);last=null;pinch=null;bgTap=false;
+ var n=Object.keys(pts).length;if(n===1){var p=rel(e);tap={x:p[0],y:p[1],t:Date.now(),ok:true};shrink=1;closeOnUp=false}else if(tap)tap.ok=false});
 stage.addEventListener("pointermove",function(e){if(!pts[e.pointerId])return;var p=rel(e),prev=pts[e.pointerId];pts[e.pointerId]=p;var ids=Object.keys(pts);
  if(ids.length===1){tx+=p[0]-prev[0];ty+=p[1]-prev[1];apply()}
  else if(ids.length===2){var a=pts[ids[0]],b=pts[ids[1]],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-  if(pinch){tx+=m[0]-pinch.m[0];ty+=m[1]-pinch.m[1];zoomAt(d/pinch.d,m[0],m[1])}pinch={d:d,m:m}}});
-function up(e){delete pts[e.pointerId];pinch=null;if(raf){cancelAnimationFrame(raf);raf=0;flush()}}
+  if(pinch){var f=d/pinch.d;tx+=m[0]-pinch.m[0];ty+=m[1]-pinch.m[1];
+   // fingers together while the whole map is already in view: count how far past the smallest size it would go
+   if(s<=minS*1.0001&&f<1)shrink*=f;else if(f>1)shrink=Math.min(1,shrink*f);closeOnUp=shrink<0.6;
+   zoomAt(f,m[0],m[1])}pinch={d:d,m:m}}
+ if(tap&&Math.hypot(pts[e.pointerId][0]-tap.x,pts[e.pointerId][1]-tap.y)>10)tap.ok=false});
+function up(e){var one=Object.keys(pts).length===1,p=pts[e.pointerId];delete pts[e.pointerId];pinch=null;if(raf){cancelAnimationFrame(raf);raf=0;flush()}
+ if(!Object.keys(pts).length){
+  if(closeOnUp){closeOnUp=false;tap=null;hide();return}
+  if(one&&tap&&tap.ok&&e.type==="pointerup"&&Date.now()-tap.t<400){var W=w0*s,H=h0*s;if(tap.x<tx||tap.x>tx+W||tap.y<ty||tap.y>ty+H){tap=null;bgTap=true;return}}
+  tap=null}}
+// closed on the click that follows the tap (not on pointerup), so that click cannot fall through to the page map underneath and open the viewer again
+stage.addEventListener("click",function(){if(bgTap){bgTap=false;hide()}});
 stage.addEventListener("pointerup",up);stage.addEventListener("pointercancel",up);
 stage.addEventListener("wheel",function(e){e.preventDefault();var p=rel(e);zoomAt(Math.exp(-e.deltaY*0.0015),p[0],p[1])},{passive:false});
 stage.addEventListener("dblclick",function(e){var p=rel(e);zoomAt(s>=MAX/2?minS/s:2,p[0],p[1],true)});

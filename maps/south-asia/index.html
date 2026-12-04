@@ -205,17 +205,18 @@ if(!open||!viewer||!stage)return;
 var svg=null,s=1,tx=0,ty=0,base=1,w0=0,h0=0,MAX=10,minS=1,pts={},last=null,pushed=false,pinch=null,sz=[0,0],org=[0,0],raf=0,vb0=[0,0,1,1],k0=1,st=0,mx=0,my=0,EW=0,EH=0,bs=1,btx=0,bty=0;
 // The stage's size and position are measured once (on open, on resize, and when a ResizeObserver reports a change), never during a gesture:
 // a layout read between touch events would force a layout every time.
-var zf=1; // scale the viewer is drawn at while the page is pinch-zoomed (1 / the page zoom), see vvFit
-function measure(){var r=stage.getBoundingClientRect();sz=[r.width/zf,r.height/zf];org=[r.left,r.top]}
+function measure(){var r=stage.getBoundingClientRect();sz=[r.width,r.height];org=[r.left,r.top]}
 // If the page itself is pinch-zoomed (browser zoom), a fixed element is still laid out against the whole page, so the viewer and its close button could lie
-// off the part of the page that is on screen, with no way to zoom the page back out. While the page is zoomed the viewer is therefore laid out at the
-// size of the screen it would have unzoomed, then scaled by 1/zoom and moved onto the visual viewport (what is actually on screen); it follows that as it
-// moves. When the page is not zoomed it is left to the stylesheet (inset 0). Pointer positions and the stage's size are corrected by the same factor (zf).
-var vv=window.visualViewport,vvRaf=0;
-function vvFit(){vvRaf=0;if(viewer.hidden)return;var v=window.visualViewport,x=viewer.style,z=1;
- if(v&&v.scale>1.005){z=1/v.scale;x.left=v.offsetLeft+"px";x.top=v.offsetTop+"px";x.width=v.width*v.scale+"px";x.height=v.height*v.scale+"px";x.right=x.bottom="auto";x.transformOrigin="0 0";x.transform="scale("+z+")"}
- else{x.left=x.top=x.width=x.height=x.right=x.bottom=x.transformOrigin=x.transform=""}
- var was=zf;zf=z;if(svg){measure();if(was!==z)apply(true)}}
+// off the part of the page that is on screen, with no way to zoom the page back out. While the page is zoomed the viewer is therefore placed and sized on
+// the visual viewport (what is actually on screen) and follows it as it moves; its button bar is drawn with CSS zoom 1/zoom, so the buttons keep their normal
+// size on screen and all fit. The viewer is NOT scaled with a transform: the browser draws a page at (page zoom x pixel ratio), and a viewer laid out at full
+// size and shrunk by a transform would be drawn at that scale in full, which ran an iPhone out of memory. Laid out at the size it is seen at, it costs the same
+// as without page zoom. When the page is not zoomed the viewer is left to the stylesheet (inset 0).
+var vv=window.visualViewport,vvRaf=0,bar=viewer.querySelector(".map-viewer-bar");
+function vvFit(){vvRaf=0;if(viewer.hidden)return;var v=window.visualViewport,x=viewer.style;
+ if(v&&v.scale>1.005){x.left=v.offsetLeft+"px";x.top=v.offsetTop+"px";x.width=v.width+"px";x.height=v.height+"px";x.right=x.bottom="auto";if(bar)bar.style.zoom=String(1/v.scale)}
+ else{x.left=x.top=x.width=x.height=x.right=x.bottom="";if(bar)bar.style.zoom=""}
+ if(svg)measure()}
 function vvSchedule(){if(!vvRaf)vvRaf=requestAnimationFrame(vvFit)}
 function vvOn(on){if(!vv)return;var f=on?"addEventListener":"removeEventListener";vv[f]("resize",vvSchedule);vv[f]("scroll",vvSchedule)}
 function size(){return sz}
@@ -250,7 +251,7 @@ function show(){svg=open.querySelector("svg").cloneNode(true);svg.removeAttribut
  // The page map's soft shadow under the land is an SVG filter, which the browser has to run again on every re-draw of a big, zoomed picture; the full-screen copy goes without it.
  Array.prototype.forEach.call(svg.querySelectorAll('[filter="url(#shadow)"]'),function(g){g.removeAttribute("filter")});var v=svg.viewBox.baseVal;vb0=[v.x,v.y,v.width,v.height];bs=1;btx=bty=0;stage.innerHTML="";stage.appendChild(svg);viewer.hidden=false;vvOn(true);vvFit();document.documentElement.classList.add("map-viewer-open");
  fit();document.getElementById("map-close").focus();try{history.pushState({mapViewer:1},"");pushed=true}catch(e){}}
-function hide(fromPop){if(viewer.hidden)return;if(raf){cancelAnimationFrame(raf);raf=0}clearTimeout(st);viewer.hidden=true;vvOn(false);if(vvRaf){cancelAnimationFrame(vvRaf);vvRaf=0}viewer.style.cssText="";zf=1;document.documentElement.classList.remove("map-viewer-open");stage.innerHTML="";svg=null;
+function hide(fromPop){if(viewer.hidden)return;if(raf){cancelAnimationFrame(raf);raf=0}clearTimeout(st);viewer.hidden=true;vvOn(false);if(vvRaf){cancelAnimationFrame(vvRaf);vvRaf=0}viewer.style.cssText="";if(bar)bar.style.zoom="";document.documentElement.classList.remove("map-viewer-open");stage.innerHTML="";svg=null;
  if(pushed&&!fromPop){pushed=false;try{history.back()}catch(e){}}pushed=false;open.focus()}
 open.addEventListener("click",show);
 window.addEventListener("popstate",function(){if(!viewer.hidden)hide(true)});
@@ -278,7 +279,7 @@ document.getElementById("map-zoom-out").addEventListener("click",function(){var 
 document.getElementById("map-zoom-reset").addEventListener("click",function(){fit()});
 window.addEventListener("resize",function(){if(!viewer.hidden)fit()});
 if(window.ResizeObserver)new ResizeObserver(function(){if(svg&&!viewer.hidden){var home=s<=minS*1.0001;if(home)fit();else{measure();apply(true)}}}).observe(stage);
-function rel(e){return[(e.clientX-org[0])/zf,(e.clientY-org[1])/zf]}
+function rel(e){return[e.clientX-org[0],e.clientY-org[1]]}
 // Ways out besides the close button, Escape and Back: a short tap on the empty background (outside the map's own picture, e.g. the bands above and below
 // it when the whole map is in view), and pinching in past the smallest size (fingers together at "whole map" size, by a clear margin).
 var tap=null,shrink=1,closeOnUp=false,bgTap=false;

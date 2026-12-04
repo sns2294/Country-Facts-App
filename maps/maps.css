@@ -194,7 +194,7 @@ html.map-viewer-open, html.map-viewer-open body { overflow: hidden; overscroll-b
 /* a disputed area is not veiled: the raster shows through, with the neutral hatching and its dashed lines drawn on top (a lighter hatch than the political map's, so the data stays readable) */
 .map-svg[data-view="population"] .disp, .map-svg[data-view="terrain"] .disp, .map-svg[data-view="population"] .disp-dot, .map-svg[data-view="terrain"] .disp-dot { fill: none; }
 /* (a context country's veil is cut away where a disputed area lies, as China's is over Aksai Chin, so the raster shows there too) */
-.map-svg[data-view="population"] .land .c.ctx, .map-svg[data-view="terrain"] .land .c.ctx { mask: url(#th-nodisp); }
+.map-svg[data-view="population"] .land .c.ctx.cut, .map-svg[data-view="terrain"] .land .c.ctx.cut { clip-path: url(#th-nodisp); }
 .map-svg .hatch-line-b { display: none; }
 /* two strokes side by side (a dark one and a light one), so the hatching shows on snow and on dark ground alike */
 .map-svg[data-view="population"] .hatch-line, .map-svg[data-view="terrain"] .hatch-line { stroke: rgba(15, 15, 15, 0.62); stroke-width: 0.85; }

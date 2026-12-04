@@ -1623,6 +1623,13 @@ const mv = (o) => (TH && TH.moved.has(o) ? " mv-pop" : ""); // an item the Popul
 const pathOf = (polys) =>
   polys.map((p) => p.rings.map((r) => "M" + r.map(([x, y]) => `${f1(x)} ${f1(y)}`).join("L") + "Z").join("")).join("");
 
+// The thematic views cut a disputed area out of the neighbours' veil, so the raster shows there (CSS `.c.ctx.cut`, clip-path #th-nodisp). Only a
+// country whose bounding box meets a disputed area gets the cut: a clip-path (or mask) makes the browser draw that element in its own offscreen
+// layer, which on a phone at full-screen zoom is what froze the viewer when all of the context countries had one.
+const boxOf = (polys) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of polys) for (const r of p.rings) for (const [x, y] of r) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [x0, y0, x1, y1]; };
+const dispBoxes = disputedGroups.filter((g) => g.shapes.length).map((g) => boxOf(g.shapes));
+const cutsDisputed = (a) => { const b = boxOf(shapes.get(a)); return dispBoxes.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]); };
+
 // R.coarse (a distance in SVG units, e.g. 1.4): the land is also drawn as a coarser copy, kept in each path's data-d2, which the phone viewer uses
 // while zoomed out far enough that the difference is under 0.6 px (scripts/map-page.mjs). Lakes, labels, capitals and the inset are not touched.
 const COARSE = R.coarse && !R.fragment ? simplifyShapes(shapes, R.coarse) : null;
@@ -1635,7 +1642,7 @@ const landMarkup = (() => {
     .join("\n      ");
   const grey = [...shapes.keys()]
     .filter((a) => !COLOURED.includes(a))
-    .map((a) => `<path class="c ctx" d="${pathOf(shapes.get(a))}"${d2(a)}${TH && TH.noData.has(a) ? ' data-nd="1"' : ""} />`)
+    .map((a) => `<path class="c ctx${cutsDisputed(a) ? " cut" : ""}" d="${pathOf(shapes.get(a))}"${d2(a)}${TH && TH.noData.has(a) ? ' data-nd="1"' : ""} />`)
     .join("\n      ");
   return { euro, grey };
 })();
@@ -1754,7 +1761,7 @@ const svg = `<svg class="map-svg" viewBox="0 0 ${WIDTH} ${HEIGHT}"${TH ? ' data-
     <title id="map-title">Political map of ${R.name}</title>
     <desc id="map-desc">${R.name}'s countries, each in a color that differs from its neighbors, with country names, capital cities and the surrounding seas labeled.${INSET ? " An inset enlarges the Levant." : ""}</desc>
     <defs>${TH ? "\n      " + TH.defs : ""}${TH && disputedGroups.some((g) => g.shapes.length) ? `
-      <mask id="th-nodisp" maskUnits="userSpaceOnUse" x="0" y="0" width="${WIDTH}" height="${HEIGHT}"><rect width="${WIDTH}" height="${HEIGHT}" fill="#fff" />${disputedGroups.filter((g) => g.shapes.length).map((g) => `<path d="${pathOf(g.shapes)}" fill="#000" />`).join("")}</mask>` : ""}${disputedGroups.length ? `
+      <clipPath id="th-nodisp"><path clip-rule="evenodd" d="M0 0H${WIDTH}V${HEIGHT}H0Z${disputedGroups.filter((g) => g.shapes.length).map((g) => pathOf(g.shapes)).join("")}" /></clipPath>` : ""}${disputedGroups.length ? `
       <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="hatch-line" x1="0" y1="0" x2="0" y2="5" /><line class="hatch-line-b" x1="1.4" y1="0" x2="1.4" y2="5" /></pattern>` : ""}
       <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="1.5" dy="3" stdDeviation="3" class="shadow-flood" /></filter>
       <clipPath id="frame"><rect width="${WIDTH}" height="${HEIGHT}" rx="14" /></clipPath>

@@ -23,6 +23,11 @@ const RASTER_SCALE = Number(process.env.THEMATIC_RASTER_SCALE) || 1;
 
 // Places WorldPop's mosaic has no estimate for: drawn with a "no data" pattern (not a color), never given a guessed value.
 const NODATA_NAMES = { GRL: "Greenland", KIR: "Kiribati", TKL: "Tokelau", SJM: "Svalbard and Jan Mayen", CCK: "the Cocos Islands" };
+// Places WorldPop does give cells for, but cells that cannot be used: in R2024A (the constrained and the unconstrained mosaic alike) Thailand's 71 million people
+// sit in a handful of patches (about 50 million in a box around Bangkok, whose real metropolitan area has 11 to 12 million; none in Chiang Mai, Khon Kaen or Hat Yai),
+// with single cells of 408,000 people per km2. They are drawn like the places above, never with the faulty values. Remove an entry when WorldPop corrects its release.
+// (scripts/regional-rasters.py stops the build if any other country's cells look like this.)
+const NODATA_UNUSABLE = { THA: "Thailand" };
 
 // Per region. landforms: [name, lon, lat, rotation in degrees (negative = rising to the right)]. exaggeration: relief vertical exaggeration (omitted: from the pixel size).
 // An entry with `inset` is an inset of a page (the same code draws it in its own projection): it only needs rasters, written next to the parent's page.
@@ -126,7 +131,7 @@ export function buildThematic(ctx) {
   const outDir = path.join(ROOT, "maps", parentId);
   const dataFile = path.join(ROOT, "map-data/regional-thematic", `${id}.json`);
   const memberSet = new Set(COLOURED);
-  const noData = new Set(Object.keys(NODATA_NAMES).filter((a) => shapes.has(a)));
+  const noData = new Set([...Object.keys(NODATA_NAMES), ...Object.keys(NODATA_UNUSABLE)].filter((a) => shapes.has(a)));
   const FILES = ["population-light", "population-dark", "terrain-light", "terrain-dark"].map((f) => prefix + f);
 
   // ---------- rasters (only on request: they need the raw downloads) ----------
@@ -460,9 +465,12 @@ const rank = (c) => 0.35 * c.pop + 0.65 * Math.sqrt(c.pop * own(c));
       </g>`;
 
   const name = R.name;
-  const noDataNames = [...noData].map((a) => NODATA_NAMES[a]);
   const joinNames = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l.at(-1)}` : l[0]);
-  const noDataSentence = hasNoData ? ` ${joinNames(noDataNames)} ${noDataNames.length > 1 || /^the .*s$/.test(noDataNames[0]) ? "are" : "is"} dotted: WorldPop has no population estimate there.` : "";
+  const noDataNames = [...noData].filter((a) => NODATA_NAMES[a]).map((a) => NODATA_NAMES[a]); // WorldPop has no estimate
+  const unusableNames = [...noData].filter((a) => NODATA_UNUSABLE[a]).map((a) => NODATA_UNUSABLE[a]); // WorldPop's cells are not usable
+  const areAre = (l) => (l.length > 1 || /^the .*s$/.test(l[0]) ? "are" : "is");
+  const noDataSentence = (noDataNames.length ? ` ${joinNames(noDataNames)} ${areAre(noDataNames)} dotted: WorldPop has no population estimate there.` : "")
+    + (unusableNames.length ? ` ${joinNames(unusableNames)} ${areAre(unusableNames)} dotted too: WorldPop's 2024 cells for ${unusableNames.length > 1 ? "them are" : "it is"} faulty, putting most of the people in a few places, so no density is drawn.` : "");
   const text = {
     political: { h1: `Political map of ${name}` },
     population: {
@@ -482,7 +490,7 @@ const rank = (c) => 0.35 * c.pop + 0.65 * Math.sqrt(c.pop * own(c));
       </div>`;
   const ledes = VIEWS.slice(1).map((v) => `<p class="map-lede view-text" data-only="${v}" hidden>${esc(text[v].lede)}</p>`).join("\n      ");
   const disputedNote = disputedGroups.length ? " Disputed areas are hatched, as on the political map; they are not given to any country." : "";
-  const noteText = `Population: <a href="https://www.worldpop.org" target="_blank" rel="noopener">WorldPop</a> Global 2015–2030 R2024A, constrained 1 km mosaic for 2024 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), counted over land only; the cities are Natural Earth populated places (metropolitan population).${disputedNote}${hasNoData ? ` Dotted: no WorldPop estimate (${joinNames(noDataNames)}).` : ""}`;
+  const noteText = `Population: <a href="https://www.worldpop.org" target="_blank" rel="noopener">WorldPop</a> Global 2015–2030 R2024A, constrained 1 km mosaic for 2024 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), counted over land only; the cities are Natural Earth populated places (metropolitan population).${disputedNote}${noDataNames.length ? ` Dotted: no WorldPop estimate (${joinNames(noDataNames)}).` : ""}${unusableNames.length ? ` ${noDataNames.length ? "Also dotted" : "Dotted"}: WorldPop's cells are faulty (${joinNames(unusableNames)}; the release puts most of its people in a few patches, about 50 million of Thailand's 71 million in a box around Bangkok), so they are not used.` : ""}`;
   const noteTerrain = `Elevation: <a href="https://doi.org/10.25921/fd45-gt74" target="_blank" rel="noopener">NOAA NCEI ETOPO 2022</a>, 60 arc-second surface model (about 1.8 km cells), shaded with the light from the northwest.${disputedNote}`;
   const note = `<p class="map-note view-text" data-only="population" hidden>${noteText}</p>\n      <p class="map-note view-text" data-only="terrain" hidden>${noteTerrain}</p>`;
 

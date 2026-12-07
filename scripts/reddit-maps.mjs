@@ -26,7 +26,11 @@ const OUT = path.join(ROOT, "reddit-maps");
 const RASTERS = path.join(OUT, "rasters");
 const VENV_PYTHON = process.env.COUNTRY_DETAILS_PYTHON || path.join(os.homedir(), ".cache/country-details-venv/bin/python");
 const CHROME = process.env.CHROME_PATH || ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) => fs.existsSync(p));
-const CREDIT = "countryfacts.app · Data: WorldPop (CC BY 4.0) / NOAA ETOPO 2022 / Natural Earth";
+// The credit names only the data each kind of image actually shows.
+const CREDIT = {
+  population: "countryfacts.app · Data: WorldPop (CC BY 4.0) / Natural Earth",
+  terrain: "countryfacts.app · Data: NOAA ETOPO 2022 / Natural Earth",
+};
 const LONG_SIDE = Number(process.env.LONG_SIDE) || 2600; // pixels on the long side of each image
 const MAX_BYTES = 4.8 * 1024 * 1024; // Reddit's limit is 20 MB; the request was under 5 MB
 const DETAIL_COUNTRIES = JSON.parse(fs.readFileSync(path.join(ROOT, "site.config.json"), "utf8")).detailPages;
@@ -35,6 +39,9 @@ const DETAIL_COUNTRIES = JSON.parse(fs.readFileSync(path.join(ROOT, "site.config
 const THEME = { population: "dark", terrain: "light" };
 for (const a of process.argv) { const m = a.match(/^--(population|terrain)=(light|dark)$/); if (m) THEME[m[1]] = m[2]; }
 
+// Population images whose frame shows Thailand say why it is dotted (see NODATA_UNUSABLE in scripts/regional-thematic.mjs).
+const THAILAND_NOTE = "Thailand is dotted: WorldPop's 2024 cells for it are faulty (most of its people in a few patches), so no density is drawn.";
+const NOTE = { "southeast-asia": THAILAND_NOTE, "east-asia": THAILAND_NOTE, "south-asia": THAILAND_NOTE };
 const NAME = { "middle-east": "the Middle East" }; // "Population density of the Middle East"
 const regionName = (r) => NAME[r.id] || r.name;
 const countryName = (slug) => slug.charAt(0).toUpperCase() + slug.slice(1);
@@ -87,7 +94,7 @@ function jobs(only) {
       url: `file://${ROOT}/maps/${r.id}/index.html#${kind}`, svgSel: "svg.map-svg", rasterDir: path.join(RASTERS, r.id), expect: { width: g.width, height: g.height },
       title: kind === "population" ? `Population density of ${regionName(r)}` : `Terrain of ${regionName(r)}`,
       sub: kind === "population" ? "People per km² of land, in 1 km cells (2024 estimates)" : "Elevation, shaded relief and major landforms",
-      scale: { km, units: (km * g.scale) / 6371 },
+      scale: { km, units: (km * g.scale) / 6371 }, note: kind === "population" ? NOTE[r.id] : undefined,
     });
   }
   for (const slug of DETAIL_COUNTRIES) list.push({
@@ -178,6 +185,7 @@ const COMPOSE = String.raw`(async (p) => {
     g += lab(x0, "0", "start") + lab(x0 + L / 2, (p.scale.km / 2).toLocaleString("en-US"), "middle") + lab(x0 + L, p.scale.km.toLocaleString("en-US") + " km", "middle");
     s.innerHTML = g;
     left.append(s, mk("font-size:" + 12.5 * u + "px;opacity:0.62;margin-top:" + 2 * u + "px", "Approximate: the scale varies across the map"));
+    if (p.note) left.append(mk("font-size:" + 12.5 * u + "px;opacity:0.62;margin-top:" + 3 * u + "px", p.note));
   }
   const credit = mk("font-size:" + 17 * u + "px;opacity:0.72;text-align:right;white-space:nowrap", p.credit);
   foot.append(left, credit);
@@ -200,7 +208,7 @@ async function render(chrome, job) {
   await chrome.send("Page.navigate", { url: job.url });
   await loaded;
   await new Promise((r) => setTimeout(r, 500));
-  const params = { dark: job.dark, svgSel: job.svgSel, title: job.title, sub: job.sub, credit: CREDIT, scale: job.scale, rasterDir: job.rasterDir };
+  const params = { dark: job.dark, svgSel: job.svgSel, title: job.title, sub: job.sub, credit: CREDIT[job.kind], scale: job.scale, note: job.note, rasterDir: job.rasterDir };
   const res = await chrome.send("Runtime.evaluate", { expression: `${COMPOSE}(${JSON.stringify(params)})`, awaitPromise: true, returnByValue: true });
   if (res.exceptionDetails) throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
   const m = res.result.value;

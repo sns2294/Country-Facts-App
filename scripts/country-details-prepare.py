@@ -129,6 +129,38 @@ def save_webp(arr, path, lossless=False, quality=80):
     Image.fromarray(arr).save(path, "WEBP", lossless=lossless, quality=quality, method=6)
 
 
+MAX_PLAUSIBLE_DENSITY = 150000.0  # people per km2 in one source cell, and how many cells above it a frame may hold; see scripts/regional-rasters.py
+MAX_SPIKES = 20
+
+
+def check_source(cfg, crs, transform, width, height, ignore):
+    """Stops the build when a WorldPop cell inside the frame (outside `ignore`, the pixels drawn as no data or sea) holds an impossible number of people, more of them than a few stray cells.
+    The constrained mosaic can put a whole country's people into a few patches (Thailand, R2024A); drawn as it is, they would show as solid blobs of the top class."""
+    from rasterio.warp import transform as warp_xy
+    from rasterio.windows import from_bounds
+    cs = [(0, 0), (width, 0), (0, height), (width, height)] + [(i * width / 8, j * height / 8) for i in range(9) for j in range(9)]
+    lon, lat = warp_xy(crs, "EPSG:4326", [(transform * c)[0] for c in cs], [(transform * c)[1] for c in cs])
+    with rasterio.open(cfg["sources"]["population"]) as src:
+        win = from_bounds(min(lon) - 0.1, min(lat) - 0.1, max(lon) + 0.1, max(lat) + 0.1, src.transform).round_offsets().round_lengths()
+        a = src.read(1, window=win, boundless=True, fill_value=src.nodata).astype("float64")
+        tr = src.window_transform(win)
+    bad = np.argwhere((a > MAX_PLAUSIBLE_DENSITY) & (a != src.nodata))
+    if not len(bad):
+        return
+    lo = tr.c + (bad[:, 1] + 0.5) * tr.a
+    la = tr.f + (bad[:, 0] + 0.5) * tr.e
+    xs, ys = warp_xy("EPSG:4326", crs, lo.tolist(), la.tolist())
+    col, row = ~transform * (np.array(xs), np.array(ys))
+    col, row = np.floor(col).astype(int), np.floor(row).astype(int)
+    inside = (col >= 0) & (col < width) & (row >= 0) & (row < height)
+    live = inside.copy()
+    live[inside] = ~ignore[row[inside], col[inside]]
+    if live.sum() > MAX_SPIKES:
+        k = int(np.argmax(live))
+        raise SystemExit(f"{cfg['slug']}: {int(live.sum())} WorldPop cells (more than a few stray ones) hold more than {MAX_PLAUSIBLE_DENSITY:,.0f} people per km2 (e.g. {a[tuple(bad[k])]:,.0f} at {lo[k]:.2f}E {la[k]:.2f}N): "
+                 "the estimate is not usable for the country it lies in. Draw this country as no data.")
+
+
 def write_density(dens, cfg, out_dir, alpha):
     limits = np.array(cfg["density"]["limits"], dtype=np.float32)  # upper limits of the first 7 bins
     idx = np.searchsorted(limits, dens, side="right")  # 0..7
@@ -250,7 +282,9 @@ def main():
     print(f"raster grid {width}x{height}, {px_m / 1000:.3f} km per pixel")
     dcrs, dtr, dw, dh, _ = destination(cfg, cfg["frame"]["densityScale"])  # the density grid is 1 km: a coarser raster is as true and much lighter
     ds = cfg["frame"]["densityScale"]
-    write_density(density(cfg, dcrs, dtr, dw, dh), cfg, out_dir, mask_alpha(cfg["masks"]["density"], dw, dh, ds))
+    dalpha = mask_alpha(cfg["masks"]["density"], dw, dh, ds)
+    check_source(cfg, dcrs, dtr, dw, dh, dalpha == 0)
+    write_density(density(cfg, dcrs, dtr, dw, dh), cfg, out_dir, dalpha)
     write_relief(elevation(cfg, crs, transform, width, height), px_m, cfg, out_dir, mask_alpha(cfg["masks"]["relief"], width, height, cfg["frame"]["rasterScale"]))
     v = vectors(cfg)
     with open(cfg["vectorsOut"], "w") as f:

@@ -32,6 +32,8 @@ from rasterio.warp import Resampling, reproject
 
 R_EARTH = 6371000.0  # the page's projection is on a sphere of this radius
 SS = 3  # supersampling of the land mask (anti-aliased coastline)
+MAX_PLAUSIBLE_DENSITY = 150000.0  # people per km2 in one source cell; real cells reach about 120,000 (Cairo, Hong Kong, Macao), while Thailand's R2024A cells reach 408,000
+MAX_SPIKES = 20  # a frame may hold a few stray cells above that (the mosaic has one of 524,887 at Hyderabad, Pakistan; Karachi 2, Lagos 3, Manila 1: at most 10 in any frame) but not a cluster (Thailand: 44, 42 of them around Bangkok)
 MIN_LAND_SHARE = 0.12  # a pixel with less land than this is treated as if it had this much (an atoll pixel: its people live on a few km2 of it)
 
 
@@ -84,6 +86,34 @@ def population(cfg, crs, transform, width, height, px_m):
         reproject(rasterio.band(src, 1), out, dst_transform=transform, dst_crs=crs, src_nodata=src.nodata, dst_nodata=-1,
                   resampling=Resampling.sum, init_dest_nodata=True, warp_mem_limit=1024)
     return np.where(out < 0, 0, out)
+
+
+def check_source(cfg, crs, transform, width, height, ignore):
+    """Stops the build when a WorldPop cell inside the frame (outside `ignore`, the pixels drawn as no data or sea) holds an impossible number of people, more of them than a few stray cells.
+    The constrained mosaic can put a whole country's people into a few patches (Thailand, R2024A); drawn as it is, they would show as solid blobs of the top class."""
+    from rasterio.warp import transform as warp_xy
+    from rasterio.windows import from_bounds
+    cs = [(0, 0), (width, 0), (0, height), (width, height)] + [(i * width / 8, j * height / 8) for i in range(9) for j in range(9)]
+    lon, lat = warp_xy(crs, "EPSG:4326", [(transform * c)[0] for c in cs], [(transform * c)[1] for c in cs])
+    with rasterio.open(cfg["sources"]["population"]) as src:
+        win = from_bounds(min(lon) - 0.1, min(lat) - 0.1, max(lon) + 0.1, max(lat) + 0.1, src.transform).round_offsets().round_lengths()
+        a = src.read(1, window=win, boundless=True, fill_value=src.nodata).astype("float64")
+        tr = src.window_transform(win)
+    bad = np.argwhere((a > MAX_PLAUSIBLE_DENSITY) & (a != src.nodata))
+    if not len(bad):
+        return
+    lo = tr.c + (bad[:, 1] + 0.5) * tr.a
+    la = tr.f + (bad[:, 0] + 0.5) * tr.e
+    xs, ys = warp_xy("EPSG:4326", crs, lo.tolist(), la.tolist())
+    col, row = ~transform * (np.array(xs), np.array(ys))
+    col, row = np.floor(col).astype(int), np.floor(row).astype(int)
+    inside = (col >= 0) & (col < width) & (row >= 0) & (row < height)
+    live = inside.copy()
+    live[inside] = ~ignore[row[inside], col[inside]]
+    if live.sum() > MAX_SPIKES:
+        k = int(np.argmax(live))
+        sys.exit(f"{cfg['id']}: {int(live.sum())} WorldPop cells (more than a few stray ones) hold more than {MAX_PLAUSIBLE_DENSITY:,.0f} people per km2 (e.g. {a[tuple(bad[k])]:,.0f} at {lo[k]:.2f}E {la[k]:.2f}N): "
+                 "the estimate is not usable for the country it lies in. Add that country to NODATA_UNUSABLE in scripts/regional-thematic.mjs so it is drawn as no data.")
 
 
 def elevation(cfg, crs, transform, width, height, px_m):
@@ -164,6 +194,7 @@ def main():
     idx = np.searchsorted(np.array(d["limits"], dtype=np.float32), dens, side="right")
     nd = mask(cfg["masks"]["noData"], width, height, rs) > 0.02 if cfg["masks"]["noData"] else np.zeros((height, width), dtype=bool)
     nd &= land > 0
+    check_source(cfg, crs, transform, width, height, nd | (land <= 0))
     for theme in ("light", "dark"):
         pal = np.array([hex_rgb(h) for h in d["palette"][theme]], dtype=np.uint8)
         rgba = np.zeros((height, width, 4), dtype=np.uint8)

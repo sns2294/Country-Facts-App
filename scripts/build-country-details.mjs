@@ -194,7 +194,10 @@ const PART_NAMES = { FRA: [{ name: "Corsica", box: [8.3, 41.2, 9.8, 43.2] }] };
 // ---------- the frame, the projection and the colours ----------
 const D2R = Math.PI / 180;
 const WIDTH = 1000;
-const RASTER_SCALE = 1.5, DENSITY_SCALE = 1.0;
+// DETAILS_RASTER_SCALE (both rasters) and DETAILS_RASTER_OUT (a folder; each country gets its own <slug>/ inside) redraw the rasters larger and somewhere else,
+// for the poster images of scripts/reddit-maps.mjs; the committed rasters and pages are untouched.
+const BIG = Number(process.env.DETAILS_RASTER_SCALE) || 0;
+const RASTER_SCALE = BIG || 1.5, DENSITY_SCALE = BIG || 1.0;
 const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const rgbHex = (c) => "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
 
@@ -340,7 +343,7 @@ function buildCountry(slug, C) {
   // --- raster and vector data from the raw downloads (only on request) ---
   if (process.argv.includes("--rasters")) {
     const cfg = {
-      slug, iso3: C.a3, outDir, vectorsOut: vecFile, geoBox,
+      slug, iso3: C.a3, outDir: process.env.DETAILS_RASTER_OUT ? path.join(process.env.DETAILS_RASTER_OUT, slug) : outDir, vectorsOut: vecFile, geoBox,
       frame: { lon0: C.lon0, lat0: C.lat0, minX: P.minX, maxY: P.maxY, scale: P.scale, width: WIDTH, height: HEIGHT, rasterScale: RASTER_SCALE, densityScale: DENSITY_SCALE },
       sources: { population: "raw/worldpop/global_pop_2024_CN_1km_R2024A_v1.tif", elevation: (C.elevation || ["ETOPO_2022_v1_15s_N60E000_surface.tif", "ETOPO_2022_v1_15s_N60E015_surface.tif"]).map((f) => `raw/etopo/${f}`) },
       resampling: C.resampling || "bilinear", stateGroup: C.states.group || null,

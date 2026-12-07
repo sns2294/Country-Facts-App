@@ -17,7 +17,9 @@ import { BAR_MAX, DENSITY, RELIEF, RELIEF_DARK, RELIEF_LIGHT } from "./thematic-
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const VENV_PYTHON = process.env.COUNTRY_DETAILS_PYTHON || path.join(process.env.HOME, ".cache/country-details-venv/bin/python");
-const RASTER_SCALE = 1; // raster pixels per SVG unit
+// raster pixels per SVG unit. THEMATIC_RASTER_SCALE and THEMATIC_RASTER_OUT (a folder; each page gets its own <id>/ inside) redraw the rasters larger and somewhere else, for the
+// poster images of scripts/reddit-maps.mjs; the committed rasters and pages are untouched.
+const RASTER_SCALE = Number(process.env.THEMATIC_RASTER_SCALE) || 1;
 
 // Places WorldPop's mosaic has no estimate for: drawn with a "no data" pattern (not a color), never given a guessed value.
 const NODATA_NAMES = { GRL: "Greenland", KIR: "Kiribati", TKL: "Tokelau", SJM: "Svalbard and Jan Mayen", CCK: "the Cocos Islands" };
@@ -131,7 +133,7 @@ export function buildThematic(ctx) {
   if (rastersRequested) {
     const polysOf = (a3s) => a3s.filter((a) => shapes.has(a)).flatMap((a) => shapes.get(a).map((p) => p.rings));
     const cfg = {
-      id, outDir, prefix, vectorsOut: isInset ? null : dataFile,
+      id, outDir: process.env.THEMATIC_RASTER_OUT ? path.join(process.env.THEMATIC_RASTER_OUT, parentId) : outDir, prefix, vectorsOut: isInset ? null : dataFile,
       frame: { lon0: R.lon0, lat0: R.lat0, minX: -X0, maxY: Y0, scale: SCALE, width: WIDTH, height: HEIGHT, rasterScale: RASTER_SCALE },
       sources: { population: "raw/worldpop/global_pop_2024_CN_1km_R2024A_v1.tif", elevation: "raw/etopo/ETOPO_2022_v1_60s_N90W180_surface.tif" },
       density: DENSITY, relief: { ...RELIEF, exaggeration: T.exaggeration || null },

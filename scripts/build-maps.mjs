@@ -321,6 +321,7 @@ const REGIONS = {
     frame: { points: [[-170, 66], [-172, 53], [-165, 54], [-12, 81.5], [-30, 83.6], [-70, 83.2], [-125, 76], [-92, 14.3], [-84, 15], [-72, 18.3], [-80, 24.5], [-64, 32.5], [-52.5, 47.5], [-55, 52], [-115, 23], [-110, 23], [-95, 15]], margin: 0.03 },
     links: [["GRL", "CAN"], ["SPM", "CAN"], ["USA", "CAN"], ["USA", "MEX"]],
     micro: ["BMU", "SPM"], microFixed: {}, microSide: { BMU: "east" }, balancedMicroLabels: true,
+    microBreaks: { SPM: ["Saint Pierre and Miquelon", "(France)"] }, microCenter: ["SPM"], labelBreaks: { GRL: ["Greenland", "(Kingdom of Denmark)"] }, // Greenland / (Kingdom of Denmark); Saint Pierre and Miquelon / (France)
     dots: ["BMU", "SPM"], // tiny territories get a small dot in their color (too small to see otherwise)
     seas: [
       { t: "Pacific Ocean", lon: -136, lat: 30, rot: 0, size: 16, sp: 0.35 },
@@ -1064,12 +1065,12 @@ function nameVariants(name) {
 }
 const SPACING = 0.05;
 const LINE_H = 1.08;
-function fitLabel(polys, name, { maxSize, minSize, blocked, angles = [0], lines }) {
+function fitLabel(polys, name, { maxSize, minSize, blocked, angles = [0], lines, breakAt }) {
   const rasters = new Map(angles.map((a) => [a, rasterise(polys, a, blocked)]));
   let best = null;
   for (const angle of angles) {
     const g = rasters.get(angle);
-    for (const variant of nameVariants(name)) {
+    for (const variant of breakAt ? [{ lines: breakAt.map((l) => l.toUpperCase()) }] : nameVariants(name)) { // R.labelBreaks: a name kept to exactly these lines
       if (lines && variant.lines.length !== lines) continue; // R.labelLines: a country whose name is kept to this many lines
       for (let size = maxSize; size >= minSize; size -= 0.5) {
         const w = Math.max(...variant.lines.map((l) => textWidth(l, size, SPACING))) + size * 0.3;
@@ -1171,6 +1172,7 @@ function labelCountry(a3, { context }) {
     blocked: obstacles,
     angles: context ? [0] : TILTS,
     lines: R.labelLines?.[a3],
+    breakAt: R.labelBreaks?.[a3],
   });
   if (!fit) { unlabelled.push(a3); return; }
   if (R.labelNudge?.[a3]) { fit.pos = [fit.pos[0] + R.labelNudge[a3][0], fit.pos[1] + R.labelNudge[a3][1]]; } // R.labelNudge: a label moved a little off the spot the fit gave it (Europe's Greenland, which sat against the top edge)
@@ -1258,8 +1260,9 @@ function placeMicro(a3) {
   const words = name.split(" ");
   const variants = [[name]];
   if (words.length > 1) variants.push([words.slice(0, 1).join(" "), words.slice(1).join(" ")]);
-  if (R.balancedMicroLabels === "only" && words.length > 2) variants.splice(1, 1); // (replacing the first-word split below)
-  if (R.balancedMicroLabels && words.length > 2) { // two lines of about equal width ("SAINT PIERRE AND" / "MIQUELON (FRANCE)")
+  if (R.microBreaks?.[a3]) { variants.length = 0; variants.push(R.microBreaks[a3].map((l) => l.toUpperCase())); } // R.microBreaks: a pointer label kept to exactly these lines
+  else if (R.balancedMicroLabels === "only" && words.length > 2) variants.splice(1, 1); // (replacing the first-word split below)
+  if (!R.microBreaks?.[a3] && R.balancedMicroLabels && words.length > 2) { // two lines of about equal width ("SAINT PIERRE AND" / "MIQUELON (FRANCE)")
     let split = 1, gapMin = Infinity;
     for (let k = 1; k < words.length; k++) {
       const gap = Math.abs(textWidth(words.slice(0, k).join(" "), CALL_SIZE) - textWidth(words.slice(k).join(" "), CALL_SIZE));
@@ -1322,6 +1325,42 @@ function placeMicro(a3) {
   }
   } // strictness
   if (!best) { console.log(`WARNING: no open water found for ${a3}`); return; }
+  if (R.microCenter?.includes(a3)) { // R.microCenter: a pointer label centred under its pointer where it can be, as close to that as open water allows (all land at least CLEAR units from every line of it)
+    const CLEAR = 2.5, cxNow = (best.box[0] + best.box[2]) / 2, target = x - cxNow;
+    const lineBoxes = (b) => best.lines.map((l, i) => { // each line's real extent (capitals, a descender of "Q" or a parenthesis) plus its 1.2-unit halo
+      const w = textWidth(l, CALL_SIZE, 0.04) + 2.4, c = (b[0] + b[2]) / 2, base = (b[1] + b[3]) / 2 - ((best.lines.length - 1) * CALL_LINE) / 2 + CALL_SIZE * 0.36 + i * CALL_LINE;
+      return [c - w / 2, base - CALL_SIZE * 0.72 - 1.2, c + w / 2, base + CALL_SIZE * 0.22 + 1.2];
+    });
+    // the coastline segments near the label (every island, however small: the 2-unit land grid can miss a tiny one)
+    const near = [];
+    for (const polys of shapes.values()) for (const poly of polys) for (const ring of poly.rings) for (let i = 0; i < ring.length; i++) {
+      const p = ring[i], q = ring[(i + 1) % ring.length];
+      if (Math.max(p[0], q[0]) > x - 220 && Math.min(p[0], q[0]) < x + 220 && Math.max(p[1], q[1]) > y - 60 && Math.min(p[1], q[1]) < y + 200) near.push([p, q]);
+    }
+    const segHits = ([p, q], r) => { // does the segment touch the rectangle r?
+      let t0 = 0, t1 = 1; const dx = q[0] - p[0], dy = q[1] - p[1];
+      for (const [d, lo] of [[-dx, p[0] - r[0]], [dx, r[2] - p[0]], [-dy, p[1] - r[1]], [dy, r[3] - p[1]]]) {
+        if (d === 0) { if (lo < 0) return false; } else { const t = lo / d; if (d < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } }
+      }
+      return true;
+    };
+    const clear = (b) => lineBoxes(b).every((lb) => {
+      const g = [lb[0] - CLEAR, lb[1] - CLEAR, lb[2] + CLEAR, lb[3] + CLEAR];
+      for (let px = g[0]; px <= g[2]; px += 1.5) for (let py = g[1]; py <= g[3]; py += 1.5) if (countryAtMask(px, py)) return false; // inside a country
+      return !near.some((sg) => segHits(sg, g));
+    });
+    let pick = null;
+    for (let dx = Math.floor(target) - 12; dx <= Math.ceil(target) + 40; dx++) for (let dy = -10; dy <= 10; dy++) {
+      const b = [best.box[0] + dx, best.box[1] + dy, best.box[2] + dx, best.box[3] + dy];
+      if (b[0] < 8 || b[2] > WIDTH - 8 || b[1] < 8 || b[3] > HEIGHT - 8 || !clear(b)) continue;
+      const cost = Math.abs(dx - target) + 2 * Math.abs(dy);
+      if (!pick || cost < pick.cost) pick = { cost, dx, dy, b };
+    }
+    if (pick) {
+      best.box = pick.b; best.nx = Math.min(Math.max(x, pick.b[0]), pick.b[2]); best.ny = Math.min(Math.max(y, pick.b[1]), pick.b[3]);
+      console.log(`callout ${nameOf(a3)}: label moved ${pick.dx} right, ${pick.dy} down (centred under the pointer would be ${Math.round(target)} right): every line at least ${CLEAR} units from land`);
+    } else console.log(`WARNING: no open-water spot for the centred label of ${nameOf(a3)}`);
+  }
   obstacles.push(best.box);
   if (R.microPad) { // the pointer line itself is kept clear by later labels
     const len = Math.hypot(best.nx - x, best.ny - y);
@@ -1611,7 +1650,7 @@ const f1 = num;
 // A name that blocks a big city's spot on the Population view is placed again there (the political view keeps the original): refit gives it a new spot.
 const refitLabel = (l, extra) => {
   const context = l.kind === "context";
-  return fitLabel(bigPolys(shapes.get(l.a3), l.a3), nameOf(l.a3), { maxSize: context ? CONTEXT_LABEL_MAX : 26, minSize: context ? 10 : 8.5, blocked: [...obstacles.filter((o) => o !== l.ob), ...extra], angles: context ? [0] : TILTS, lines: R.labelLines?.[l.a3] });
+  return fitLabel(bigPolys(shapes.get(l.a3), l.a3), nameOf(l.a3), { maxSize: context ? CONTEXT_LABEL_MAX : 26, minSize: context ? 10 : 8.5, blocked: [...obstacles.filter((o) => o !== l.ob), ...extra], angles: context ? [0] : TILTS, lines: R.labelLines?.[l.a3], breakAt: R.labelBreaks?.[l.a3] });
 };
 const TH = THEMATIC[REGION_ID]
   ? buildThematic({ id: REGION_ID, R, WIDTH, HEIGHT, SCALE, X0, Y0, project, shapes, COLOURED, disputedGroups, labelOut, capOut, calloutOut, seaOut, lakeOut, textWidth, CAP_SIZE, CALL_SIZE, CALL_LINE, LINE_H, countryAtMask, esc, f1: num, nameOf, refitLabel, labelText: (l) => labelTextOf(l), insetBox, rastersRequested: process.argv.includes("--rasters") })

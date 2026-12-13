@@ -65,13 +65,15 @@ ${CTA}.
 
 ${hashtags([nameOf(c), regionWords(c), c.region])}`;
   write(path.join(base, `${today}-country-${c.alpha3Code.toLowerCase()}`), [first, factsSlide(c, rows)], caption);
+  return c;
 }
 
-function quizPost(type, code, base = OUT) {
+// `exclude`: alpha-3 codes of the countries featured in the same day's other posts, which must not appear as wrong options.
+function quizPost(type, code, base = OUT, exclude = []) {
   if (!["outline", "flag", "capital"].includes(type)) throw new Error("Quiz types: outline, flag, capital");
   const c = code ? findCountry(code) : pick(quizPool(type));
   if (type === "capital" && !c.capital) throw new Error(`${nameOf(c)} has no capital in the data`);
-  const q = buildQuiz(type, c);
+  const q = buildQuiz(type, c, exclude);
   const hook = {
     outline: "Can you name this country from its outline? 🤔",
     flag: "Can you name this country from its flag? 🤔",
@@ -116,9 +118,12 @@ const WEEK_MS = 7 * 24 * 3600 * 1000;
 const weeksSince = Math.floor((Date.now() - Date.UTC(2026, 11, 7)) / WEEK_MS);
 const isDetailWeek = ((weeksSince % 2) + 2) % 2 === 0;
 // Detail maps: the countries that have a details page. Without a country, the next one in the rotation.
-function detailPost(name, base = OUT) {
+function detailEntry(name) {
   const week = ((Math.floor(weeksSince / 2) % DETAIL_COUNTRIES.length) + DETAIL_COUNTRIES.length) % DETAIL_COUNTRIES.length;
-  const e = name ? DETAIL_COUNTRIES.find((x) => [x.slug, x.code.toLowerCase(), findCountry(x.code).alpha2Code.toLowerCase()].includes(String(name).toLowerCase())) : DETAIL_COUNTRIES[week];
+  return name ? DETAIL_COUNTRIES.find((x) => [x.slug, x.code.toLowerCase(), findCountry(x.code).alpha2Code.toLowerCase()].includes(String(name).toLowerCase())) : DETAIL_COUNTRIES[week];
+}
+function detailPost(name, base = OUT) {
+  const e = detailEntry(name);
   if (!e) throw new Error(`No detail pages for "${name}". Countries: ${DETAIL_COUNTRIES.map((x) => x.slug).join(", ")}`);
   const c = findCountry(e.code), { defs, maps } = detailMaps(e.slug);
   const titles = [["density", "Where people live"], ["topography", "The lay of the land"], ["political", e.political]];
@@ -140,13 +145,14 @@ try {
   else if (cmd === "week") {
     const base = path.join(OUT, `${today}-week`);
     const [qType, qCode] = d ? d.split(":") : [];
-    countryPost(b && b !== "-" ? b : null, base);
-    quizPost(qType || pick(["outline", "flag", "capital"]), qCode, base);
-    // The third post: a named map or detail country if one is given, otherwise this week's turn in the alternation.
-    if (a && a !== "-") mapPost(a, base);
-    else if (f && f !== "-") detailPost(f, base);
-    else if (isDetailWeek) detailPost(null, base);
-    else mapPost(pick(ALL_MAPS).id, base);
+    // Decide the third post first, so the quiz can keep its country out of the wrong options.
+    const third = a && a !== "-" ? { map: a } : f && f !== "-" ? { detail: f } : isDetailWeek ? { detail: null } : { map: pick(ALL_MAPS).id };
+    const detail = "detail" in third ? detailEntry(third.detail) : null;
+    const featured = countryPost(b && b !== "-" ? b : null, base);
+    // The quiz's wrong options never include the day's country of the day or the detail-maps country.
+    quizPost(qType || pick(["outline", "flag", "capital"]), qCode, base, [featured.alpha3Code, ...(detail ? [detail.code] : [])]);
+    if ("detail" in third) detailPost(third.detail, base);
+    else mapPost(third.map, base);
   } else {
     console.error("Usage: make.mjs country [code] | quiz <outline|flag|capital> [code] | map <map-id> | detail [country] | week [map-id|-] [country|-] [quiz-type[:code]] [detail-country|-]");
     process.exit(2);

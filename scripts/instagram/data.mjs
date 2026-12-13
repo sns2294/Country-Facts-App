@@ -262,7 +262,8 @@ export const hasRing = (c) => /map-ring/.test(locatorSvg(c));
 // ---- quiz ----
 // Wrong options are plausible: the same subregion first, then the region, then the world; the closest in size (area) first; and never a
 // microstate (under 1,000 km²: Vatican City, Monaco, San Marino...) unless the right answer is one too.
-export function distractors(c, getter, n = 3, pool = sovereign) {
+export function distractors(c, getter, n = 3, pool = sovereign, exclude = []) {
+  pool = pool.filter((x) => !exclude.includes(x.alpha3Code)); // countries featured elsewhere in the same day's posts are never wrong options
   const right = getter(c);
   const micro = isMicrostate(c);
   const ok = (x) => x !== c && getter(x) && getter(x) !== right && (micro || !isMicrostate(x));
@@ -286,9 +287,9 @@ export function quizPool(type) {
   if (type === "outline") return sovereign.filter((c) => c.area >= 3000 && fs.existsSync(path.join(ROOT, "country", countrySlug(c), "index.html")) && !hasRing(c));
   return sovereign;
 }
-export function buildQuiz(type, c) {
+export function buildQuiz(type, c, exclude = []) {
   const getter = type === "capital" ? (x) => x.capital : nameOf;
-  const wrong = distractors(c, getter);
+  const wrong = distractors(c, getter, 3, sovereign, exclude);
   const options = shuffle([c, ...wrong]);
   return { type, country: c, options: options.map(getter), answerIndex: options.indexOf(c), letters: ["A", "B", "C", "D"] };
 }

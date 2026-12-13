@@ -189,7 +189,17 @@ export function funFacts(c) {
 // Countries whose best fact is only the population-density filler (score 40) are left out of the "country of the day" rotation; they
 // still appear in quizzes and maps, and `make.mjs country <code>` still makes a post for any of them.
 export const countryOfDayPool = sovereign.filter((c) => funFacts(c)[0].score > 40);
+// Hand-written facts (fact-overrides.json, keyed by alpha-3 code) win over the automatic pick. Checked on load so a typo cannot slip through.
+const OVERRIDE_MAX = 140; // longer than this no longer fits the facts slide's last row
+const factOverrides = Object.fromEntries(Object.entries(JSON.parse(read("scripts/instagram/fact-overrides.json"))).filter(([k]) => !k.startsWith("_")));
+for (const [code, text] of Object.entries(factOverrides)) {
+  const c = all.find((x) => x.alpha3Code === code);
+  if (!c) throw new Error(`fact-overrides.json: no country with code "${code}"`);
+  if (typeof text !== "string" || !text.trim() || text.length > OVERRIDE_MAX) throw new Error(`fact-overrides.json: the fact for ${code} must be a string of 1-${OVERRIDE_MAX} characters`);
+  if (!text.toLowerCase().includes(nameOf(c).toLowerCase())) throw new Error(`fact-overrides.json: the fact for ${code} must name ${nameOf(c)}, so the caption hook reads on its own`);
+}
 export function funFact(c) {
+  if (factOverrides[c.alpha3Code]) return factOverrides[c.alpha3Code];
   const facts = funFacts(c);
   return pick(facts.filter((f) => f.score >= facts[0].score - 6)).text;
 }

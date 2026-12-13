@@ -82,7 +82,7 @@ if(hl.length){hl.forEach(p=>p.classList.add("hl"));
 // Slide 2: the facts.
 export function factsSlide(c, rows) {
   const flag = flagUri(c);
-  const list = rows.map(([k, v], i) => `<div style="padding:34px 0;border-top:${i ? "2px solid rgba(255,255,255,.1)" : "0"}"><div class="kicker" style="font-size:24px;color:#ffb02e">${esc(k)}</div><div style="font-size:${String(v).length > 60 ? 46 : 60}px;font-weight:700;margin-top:8px;line-height:1.18">${esc(v)}</div></div>`).join("");
+  const list = rows.map(([k, v], i) => `<div style="padding:34px 0;border-top:${i ? "2px solid rgba(255,255,255,.1)" : "0"}"><div class="kicker" style="font-size:24px;color:#ffb02e">${esc(k)}</div><div style="font-size:${String(v).length > 100 ? 38 : String(v).length > 60 ? 46 : 60}px;font-weight:700;margin-top:8px;line-height:1.18">${esc(v)}</div></div>`).join("");
   const body = `
 <div style="position:absolute;left:64px;right:64px;top:140px;display:flex;align-items:center;gap:32px"><div class="flagbox" style="width:150px;height:100px;flex:none"><img class="flag" src="${flag}" alt=""></div><h1 style="font-size:${nameOf(c).length > 16 ? 56 : 72}px">${esc(nameOf(c))}</h1></div>
 <div style="position:absolute;left:64px;right:64px;top:300px">${list}</div>`;
@@ -118,7 +118,7 @@ export function quizAnswerSlide(q, fact) {
   const body = `
 <div style="position:absolute;left:64px;right:64px;top:150px"><div class="kicker">Answer</div><div class="sub" style="font-size:40px;margin-top:18px">${esc(label)}</div><h1 style="font-size:${answer.length > 14 ? 92 : 116}px;margin-top:6px;color:#ffb02e">${esc(answer)}</h1></div>
 <div class="flagbox" style="position:absolute;left:64px;right:64px;top:490px;height:300px"><img class="flag" src="${flagUri(c)}" alt="" style="max-height:300px"></div>
-<div style="position:absolute;left:64px;right:64px;top:835px"><div class="kicker" style="font-size:24px">Did you know?</div><div style="font-size:46px;font-weight:700;margin-top:12px;line-height:1.2">${esc(fact)}</div></div>
+<div style="position:absolute;left:64px;right:64px;top:835px"><div class="kicker" style="font-size:24px">Did you know?</div><div style="font-size:${String(fact).length > 100 ? 40 : 46}px;font-weight:700;margin-top:12px;line-height:1.2">${esc(fact)}</div></div>
 <div style="position:absolute;left:64px;right:64px;top:1112px;height:110px;border-radius:22px;background:#ffb02e;color:#12141c;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800">More quizzes at countryfacts.app</div>`;
   return frame(body, { page: "2/2" });
 }
@@ -385,7 +385,9 @@ export function renderSlides(slides) {
       const src = path.join(tmp, "slide.html");
       fs.writeFileSync(src, html);
       fs.mkdirSync(path.dirname(out), { recursive: true });
-      execFileSync(CHROME, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1", `--window-size=${W},${H}`, "--virtual-time-budget=3000", `--user-data-dir=${path.join(tmp, "profile")}`, `--screenshot=${out}`, "file://" + src], { stdio: "ignore" });
+      // --run-all-compositor-stages-before-draw: without it Chrome sometimes takes the screenshot while compositor tiles are still being painted, and a few tiles
+      // below the map panel show its ocean colour (about 1 render in 6 of the map posts).
+      execFileSync(CHROME, ["--headless=new", "--run-all-compositor-stages-before-draw", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1", `--window-size=${W},${H}`, "--virtual-time-budget=3000", `--user-data-dir=${path.join(tmp, "profile")}`, `--screenshot=${out}`, "file://" + src], { stdio: "ignore" });
       if (!fs.existsSync(out)) throw new Error(`Chrome did not draw ${out}`);
     }
   } finally {

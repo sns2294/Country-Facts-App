@@ -53,7 +53,7 @@ function write(dir, slides, caption) {
 function countryPost(code, base = OUT) {
   const c = code ? findCountry(code) : pick(countryOfDayPool);
   const mapId = regionalMapFor(c);
-  const first = countryMapSlide(c, mapId ? mapSvg(mapId) : null, mapId ? null : locatorSvg(c));
+  const first = countryMapSlide(c, mapId ? mapSvg(mapId, { outline: false }) : null, mapId ? null : locatorSvg(c));
   const fact = funFact(c); // chosen once: the hook line and the slide's "Did you know?" are this very sentence
   const rows = factRows(c, fact);
   const caption = `${hookLine(c, fact)} ${flagEmoji(c)}
@@ -95,9 +95,10 @@ function mapPost(id, base = OUT) {
   if (!m) throw new Error(`Unknown map "${id}". Maps: ${ALL_MAPS.map((x) => x.id).join(", ")}`);
   const v = VIEWS[id];
   if (!v) throw new Error(`No crop and sections for "${id}" in scripts/instagram/sections.mjs`);
-  const svg = mapSvg(id), n = v.sections.length + 1;
-  const slides = [mapSlide(m.name, m.kind || "Political map", svg, OCEAN, v.start, `1/${n}`), ...v.sections.map((sec, i) => mapSlide(m.name, sec.name, svg, OCEAN, sec, `${i + 2}/${n}`))];
-  const hook = id === "population-density" ? "Which places on Earth are the most crowded? 🗺️ Swipe to zoom in 👉" : `How many countries on this map of ${m.name} can you name? 🗺️ Swipe to zoom in 👉`;
+  const svg = mapSvg(id), plain = mapSvg(id, { outline: false }), n = v.sections.length + 1;
+  const slides = [mapSlide(m.name, m.kind || "Political map", svg, OCEAN, v.start, `1/${n}`), ...v.sections.map((sec, i) => mapSlide(m.name, sec.name, plain, OCEAN, sec, `${i + 2}/${n}`))];
+  const the = /^Middle East$/.test(m.name) ? "the " : ""; // "map of the Middle East"
+  const hook = id === "population-density" ? "Which places on Earth are the most crowded? 🗺️ Swipe to zoom in 👉" : `How many countries on this map of ${the}${m.name} can you name? 🗺️ Swipe to zoom in 👉`;
   const caption = `${hook}
 
 ${MAP_LINES[id] || m.blurb}

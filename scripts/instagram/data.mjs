@@ -228,11 +228,13 @@ export function regionalMapFor(c) {
   for (const { id } of MAP_REGIONS) if (read(`maps/${id}/index.html`).includes(`data-code="${c.alpha3Code}"`)) return id;
   return null;
 }
-export function mapSvg(id) {
+// `outline: false` drops the white box on a regional map that marks where its inset (the Levant) comes from; it only means something beside the inset.
+export function mapSvg(id, { outline = true } = {}) {
   const m = read(`maps/${id}/index.html`).match(/<svg class="map-svg"[\s\S]*?<\/svg>\s*<\/button>/);
   if (!m) throw new Error(`No map found in maps/${id}/index.html`);
   // Straight apostrophes in the labels (Côte d'Ivoire) become typographic ones; only text between tags is touched.
-  return m[0].replace(/\s*<\/button>$/, "").replace(/>([^<>]*)</g, (all, t) => (t.includes("'") ? `>${t.replace(/'/g, "’")}<` : all));
+  const svg = outline ? m[0] : m[0].replace(/<path class="inset-outline"[^>]*\/>/, "");
+  return svg.replace(/\s*<\/button>$/, "").replace(/>([^<>]*)</g, (all, t) => (t.includes("'") ? `>${t.replace(/'/g, "’")}<` : all));
 }
 // The country page's locator map: the country (and any disputed area beside it) framed on its own, with the neighbours and sea left out.
 export function locatorSvg(c, { silhouette = false } = {}) {

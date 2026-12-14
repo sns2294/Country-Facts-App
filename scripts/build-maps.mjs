@@ -91,7 +91,7 @@ const REGIONS = {
       ["DNK", "SWE"], ["DNK", "NOR"], ["GBR", "FRA"], ["EST", "FIN"], ["ITA", "MLT"], ["ITA", "HRV"], ["GRC", "ITA"],
       ["GBR", "NOR"], ["LVA", "SWE"], ["POL", "SWE"], ["DEU", "SWE"], ["CYP", "GRC"], ["ISL", "GBR"], ["ISL", "NOR"], ["DNK", "ISL"], ["ESP", "ITA"], ["FRA", "ITA"]],
     micro: ["SMR", "MCO", "AND", "VAT", "LUX", "LIE", "MLT", "FRO"], // the only countries (and the Faroe Islands) that get pointer lines
-    microFixed: { LIE: [710, 654] }, // Liechtenstein: a short line north into southern Germany (by Lake Constance), not the far-off Mediterranean
+    microFixed: { LIE: [710, 654], LUX: [710, 626] }, // Liechtenstein: a short line north into southern Germany (by Lake Constance), not the far-off Mediterranean. Luxembourg: its label just east of it, over Germany, with a short line (the open-water search put it in the Channel, a long line across Belgium and France)
     microSide: { SMR: "east", VAT: "west" }, // San Marino's label goes in the Adriatic (east of it); the Vatican's in the Tyrrhenian Sea
     seas: [
       { t: "Atlantic Ocean", lon: -17, lat: 45, rot: -62, size: 17, sp: 0.35 },

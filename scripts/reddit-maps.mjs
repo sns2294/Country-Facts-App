@@ -34,7 +34,7 @@ const CREDIT = {
 const LONG_SIDE = Number(process.env.LONG_SIDE) || 2600; // pixels on the long side of each image
 const MAX_BYTES = 4.8 * 1024 * 1024; // Reddit's limit is 20 MB; the request was under 5 MB
 // The Pinterest crop of the Europe map, in the page's SVG units (the page is 1400 x 1017): Portugal to Moscow, Cape to Crete, without Greenland.
-const PIN_CROP = [322, 22, 808, 972];
+const PIN_CROP = [322, 74, 808, 943];
 const DETAIL_COUNTRIES = JSON.parse(fs.readFileSync(path.join(ROOT, "site.config.json"), "utf8")).detailPages;
 
 // Which theme reads better at a glance, per kind of image.
@@ -266,157 +266,56 @@ const COMPOSE_TALL = String.raw`(async (p) => {
     el.setAttribute("transform", el.dataset.base + " translate(" + ox + " " + oy + ") scale(" + K + ") translate(" + -ox + " " + -oy + ")");
   };
   const setPlace = (el, K, dx, dy) => { const ox = +el.dataset.ox, oy = +el.dataset.oy; el.setAttribute("transform", "translate(" + dx + " " + dy + ") " + el.dataset.base + " translate(" + ox + " " + oy + ") scale(" + K + ") translate(" + -ox + " " + -oy + ")"); };
-  const dotsAll = [...svg.querySelectorAll("circle.cap, circle.th-city, circle.c")].filter((c) => c.getBoundingClientRect().width > 0);
-  const dotBox = (c) => { const r = c.getBoundingClientRect(); return [[r.left - 1, r.top - 1], [r.right + 1, r.top - 1], [r.right + 1, r.bottom + 1], [r.left - 1, r.bottom + 1]]; };
-  const dotPt = (c) => [+c.getAttribute("cx"), +c.getAttribute("cy")];
-  const nearestDot = (el) => { const t = el.querySelector("tspan") || el, x = +(t.getAttribute("x") ?? el.getAttribute("x") ?? 0), y = +(t.getAttribute("y") ?? el.getAttribute("y") ?? 0); let best = null, bd = 1e9; for (const c of dotsAll) { const [px, py] = dotPt(c), d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = c; } } return bd < 16 ? best : null; };
 
   const all = [...svg.querySelectorAll("text")].filter((t) => vis(t) && onFrame(t));
-  const MINOR = ["North European Plain", "East European Plain", "Meseta"]; // plains and plateaus give way to capitals; mountain ranges do not
-  const kind = (t) => t.classList.contains("th-range") ? (MINOR.includes(txt(t)) ? "minor" : "range") : t.classList.contains("sea") ? "sea" : t.classList.contains("capname") || t.classList.contains("th-cityname") ? "city" : t.classList.contains("lbl") ? (t.classList.contains("small") || t.closest(".callouts") || (+t.getAttribute("font-size") || 99) < 12.5 ? "small" : "country") : "other";
-  // sizes are set in pixels of the final image (a label's font size in SVG units times k), so every small label gets a legible size whatever its native one
-  const PX = { small: [p.px.small, p.px.smallMin], city: [p.px.city, p.px.cityMin], range: [p.px.range, p.px.rangeMin], minor: [p.px.range, p.px.rangeMin], sea: [p.px.sea, p.px.seaMin] };
-  const fsOf = (t) => (+t.getAttribute("font-size") || 10) * k;
-  const rank = { country: 0, small: 1, range: 2, city: 3, minor: 4, sea: 5, other: 6 };
+  const kind = (t) => t.classList.contains("th-range") ? "range" : t.classList.contains("sea") ? "sea" : t.classList.contains("capname") || t.classList.contains("th-cityname") ? "city" : t.classList.contains("lbl") ? (t.classList.contains("small") || t.closest(".callouts") || (+t.getAttribute("font-size") || 99) < 12.5 ? "small" : "country") : "other";
+  const fsOf = (t) => (+t.getAttribute("font-size") || 10) * k; // the label's font size in pixels of the final image
 
-  const toSvgRect = (r) => { const m = svg.getScreenCTM().inverse(), a = new DOMPoint(r.left, r.top).matrixTransform(m), b = new DOMPoint(r.right, r.bottom).matrixTransform(m); return [a.x, a.y, b.x, b.y]; };
-  // a callout label (Monaco, Malta...) is joined to its dot by a leader; find the leader from where its end is, and the dot from where it starts
-  const calloutLeader = (t) => { if (!t.closest(".callouts")) return null; const r = toSvgRect(t.getBoundingClientRect()); let best = null, bd = 1e9; for (const l of svg.querySelectorAll("g.callouts line.leader")) { const px = +l.getAttribute("x2"), py = +l.getAttribute("y2"), d = Math.hypot(Math.max(r[0] - px, 0, px - r[2]), Math.max(r[1] - py, 0, py - r[3])); if (d < bd) { bd = d; best = l; } } return bd < 25 ? best : null; };
-  const dotOf = (t) => { const q = t.previousElementSibling; return q && q.matches("circle.cap, circle.th-city") ? q : nearestDot(t); }; // a capital's dot is drawn just before its name
-  const hideLeadersAt = (dot) => { if (!dot) return; const [px, py] = dotPt(dot); for (const l of svg.querySelectorAll("line.leader")) for (const [ex, ey] of [[+l.getAttribute("x1"), +l.getAttribute("y1")], [+l.getAttribute("x2"), +l.getAttribute("y2")]]) if (Math.hypot(ex - px, ey - py) < 3) l.style.display = "none"; };
-  const dotAt = (x, y) => dotsAll.find((c) => Math.hypot(...dotPt(c).map((v, i) => v - [x, y][i])) < 3) || null;
-  // 1. labels that are only dropped for this image: the Balkans capitals (their dots stay)
-  for (const t of all) if (kind(t) === "city" && p.dropNames.includes(txt(t))) {
-    t.style.display = "none"; log.dropped.push(txt(t) + " (named drop)"); hideLeadersAt(dotOf(t));
-  }
-  const items = all.filter((t) => t.style.display !== "none").sort((a, b) => rank[kind(a)] - rank[kind(b)] || (kind(a) === "city" ? a.getBBox().width - b.getBBox().width : kind(a) === "small" ? (+a.getAttribute("font-size") || 10) - (+b.getAttribute("font-size") || 10) || a.getBBox().width - b.getBBox().width : b.getBBox().width * b.getBBox().height - a.getBBox().width * a.getBBox().height));
+  // A phone shows this pin about 0.4 times its size, so it keeps only what stays readable: the four main seas and the four biggest mountain ranges, each at
+  // least p.minPx pixels tall. No country names, capitals, lakes or minor landforms, and so no dots or leader lines either. A name that finds no room is left out.
+  const keepName = (t, kd) => (kd === "range" && p.keepRanges.includes(txt(t))) || (kd === "sea" && p.keepSeas.includes(txt(t)));
+  for (const t of all) if (!keepName(t, kind(t)) && kind(t) !== "other") { t.style.display = "none"; log.removed = (log.removed || 0) + 1; }
+  for (const d of svg.querySelectorAll("circle.cap, circle.th-city, circle.c")) d.style.display = "none";
+  for (const l of svg.querySelectorAll("line.leader")) l.style.display = "none";
 
   const landPaths = [...svg.querySelectorAll("path[data-code]")];
-  const onLand = (t) => { // does a sea name's baseline run across land? (lakes are on land by nature)
-    if (/^(Lake|Vänern|Vättern)/.test(txt(t))) return false;
+  const onLand = (t) => { // does a sea name's baseline run across land?
     const b = t.getBBox(), m = t.getCTM(), y = b.y + b.height * 0.6;
     for (let i = 0; i <= 18; i++) { const q = new DOMPoint(b.x + (b.width * i) / 18, y).matrixTransform(m); if (landPaths.some((c) => c.isPointInFill(q.matrixTransform(c.getCTM().inverse())))) return true; }
     return false;
   };
   const placed = []; // [{poly, el}]
-  const hits = (poly, own) => placed.some((q) => sat(poly, q.poly)) || dotsAll.some((c) => c !== own && sat(poly, dotBox(c)));
-  const lux = items.find((t) => txt(t) === "LUXEMBOURG");
-  // 2. every other label, most important first: the biggest size that fits, in the first free spot (a capital's name may go left, above or below its dot);
-  // a label that fits nowhere is dropped (a capital keeps its dot)
+  const hits = (poly) => placed.some((q) => sat(poly, q.poly));
+  const items = all.filter((t) => t.style.display !== "none").sort((a, b) => (kind(a) === "range" ? 0 : 1) - (kind(b) === "range" ? 0 : 1) || b.getBBox().width * b.getBBox().height - a.getBBox().width * a.getBBox().height); // ranges first, then seas, the longer names first
+  const spots = [[0, 0], [-8, 0], [8, 0], [0, -8], [0, 8], [-14, 0], [14, 0], [0, -14], [0, 14], [-8, -8], [8, -8], [-8, 8], [8, 8], [-20, 0], [20, 0], [0, -20], [0, 20], [-20, -12], [20, -12], [-20, 12], [20, 12], [-28, 0], [28, 0], [-45, 0], [45, 0], [-30, -20], [30, -20], [-30, 20], [30, 20]]; // a label may slide a little to clear another or land
   for (const t of items) {
-    if (t === lux) continue;
-    const kd = kind(t), cl = kd === "small" ? calloutLeader(t) : null, own = kd === "city" ? dotOf(t) : null;
-    if (kd === "country" || kd === "other") {
-      let poly = corners(t, 1.5);
-      if (!inside(poly)) { // a big name touching the frame: slide it in, or leave it out if it would have to move far
-        const xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]);
-        const sx = Math.min(...xs) < frame.left + 8 ? frame.left + 8 - Math.min(...xs) : Math.max(...xs) > frame.right - 8 ? frame.right - 8 - Math.max(...xs) : 0;
-        const sy = Math.min(...ys) < frame.top + 8 ? frame.top + 8 - Math.min(...ys) : Math.max(...ys) > frame.bottom - 8 ? frame.bottom - 8 - Math.max(...ys) : 0;
-        if (Math.hypot(sx, sy) / k > 40 || t.classList.contains("context")) { t.style.display = "none"; log.dropped.push(txt(t) + " (at the edge)"); continue; }
-        scaleAbout(t, 1, "center"); setPlace(t, 1, sx / k, sy / k); poly = corners(t, 1.5); log.moved.push(txt(t));
-      }
-      placed.push({ poly, el: t });
-      continue;
-    }
-    scaleAbout(t, 1, kd === "city" ? "anchor" : "center");
-    const W = t.getBBox().width, anchor = t.getAttribute("text-anchor") || (t.classList.contains("lbl") ? "middle" : "start"), sg = anchor === "end" ? -1 : 1, fs = +t.getAttribute("font-size") || 10;
-    const [tpx, mpx] = PX[kd], sizes = [...new Set([tpx, tpx * 0.88, tpx * 0.77, tpx * 0.66].map((v) => Math.max(1, Math.max(v, mpx) / fsOf(t))))]; // only ever enlarged
-    if (kd === "small") sizes.push(Math.max(1, 8.5 / fsOf(t))); // a country name is never left out: as a last resort it keeps about its own size
+    const kd = kind(t);
+    if (kd === "other") continue;
+    scaleAbout(t, 1, "center");
     let ok = false;
-    for (const kk of sizes) {
-      const ax = -sg * (5.5 + (W * kk) / 2), up = -7.3, dn = 0.7 + 7 * kk, hw = 5.5 + (W * kk) / 2, below = 12.5 + 6.75 * kk;
-      const spots = kd === "city"
-        ? (anchor === "middle"
-          ? [[0, 0], [0, below], [hw, 9.8], [-hw, 9.8], [hw, 0], [-hw, 0]] // centred above its dot: below it, or beside it
-          : [[0, 0], [-sg * (11 + W * kk), 0], [ax, up], [ax, dn], [0, up - 2], [0, dn + 1], [-sg * (11 + W * kk), up - 2], [-sg * (11 + W * kk), dn + 1]])
-        : [[0, 0], [-14, 0], [14, 0], [0, -11], [0, 11], [-14, -11], [14, -11], [-14, 11], [14, 11], [-30, 0], [30, 0], [-45, 0], [45, 0], [0, -22], [0, 22]];
+    for (const kk of [...new Set([p.targetPx, p.minPx].map((v) => Math.max(1, v / fsOf(t))))]) { // the target size, then the smallest allowed; never smaller than the page's own
       for (const [dx, dy] of spots) {
         setPlace(t, kk, dx, dy);
-        const poly = corners(t, 1.5);
-        if (inside(poly) && !hits(poly, own) && !(kd === "sea" && onLand(t))) { placed.push({ poly, el: t }); ok = true; if (dx || dy) { log.moved.push(txt(t)); if (kd === "city") hideLeadersAt(own); } break; }
+        const poly = corners(t, 4);
+        if (!inside(poly) || hits(poly) || (kd === "sea" && onLand(t))) continue;
+        placed.push({ poly, el: t }); ok = true; if (dx || dy) log.moved.push(txt(t)); break;
       }
       if (ok) break;
     }
-    if (!ok && kd === "small" && !cl) { // a country name with no room of its own: the nearest free spot, joined to the country's dot by a short leader
-      setPlace(t, 1, 0, 0); // back to where the page put it, to find the country's dot
-      const b0 = toSvgRect(t.getBoundingClientRect()), mx = (b0[0] + b0[2]) / 2, my = (b0[1] + b0[3]) / 2;
-      let dot = null, dd = 30; for (const c of dotsAll) { const [px, py] = dotPt(c), d = Math.hypot(px - mx, py - my); if (d < dd && c.matches("circle.cap, circle.c")) { dd = d; dot = c; } }
-      const kk = Math.max(PX.small[1], 8.5) / fsOf(t), ox = +t.dataset.ox, oy = +t.dataset.oy;
-      if (dot) for (let r = 6; r <= 46 && !ok; r += 2) for (let a = 0; a < 360 && !ok; a += 15) {
-        const [px, py] = dotPt(dot), tx = px + r * Math.cos((a * Math.PI) / 180) - ox, ty = py + r * Math.sin((a * Math.PI) / 180) - oy;
-        setPlace(t, kk, tx, ty);
-        const poly = corners(t, 2.5);
-        if (inside(poly) && !hits(poly, dot)) {
-          const [x0, y0, x1, y1] = toSvgRect(t.getBoundingClientRect()), pad = 1.5, sx = px, sy = py;
-          const ln = document.createElementNS(svg.namespaceURI, "line"); ln.setAttribute("class", "leader");
-          ln.setAttribute("x1", sx); ln.setAttribute("y1", sy);
-          ln.setAttribute("x2", sx < x0 ? x0 - pad : sx > x1 ? x1 + pad : sx); ln.setAttribute("y2", sy < y0 ? y0 - pad : sy > y1 ? y1 + pad : sy);
-          t.parentNode.appendChild(ln); placed.push({ poly, el: t }); ok = true; log.moved.push(txt(t) + " (leader)");
-        }
-      }
-    }
-    if (!ok) { t.style.display = "none"; log.dropped.push(txt(t)); if (cl) cl.style.display = "none"; if (kd === "city") hideLeadersAt(own); }
+    if (!ok) { t.style.display = "none"; log.dropped.push(txt(t)); }
   }
-  let luxMoved = false;
-  if (lux) {
-    scaleAbout(lux, 1, "center");
-    const dot = dotsAll.find((c) => Math.hypot(...dotPt(c).map((v, i) => v - [660.1, 626.5][i])) < 3);
-    let best = null;
-    let kk = 1;
-    if (dot) {
-      const [dx0, dy0] = dotPt(dot), cx0 = +lux.dataset.ox, cy0 = +lux.dataset.oy;
-      // the largest size that fits within 55 units of the dot; failing that, the nearest spot at any size
-      for (const [pxz, rmax] of [[PX.small[0], 55], [PX.small[0] * 0.85, 55], [PX.small[0] * 0.72, 55], [PX.small[1], 55], [PX.small[1], 170]]) {
-        kk = Math.max(pxz, PX.small[1]) / fsOf(lux);
-        for (let r = 12; r <= rmax && !best; r += 2) for (let a = 0; a < 360; a += 10) {
-          const tx = dx0 + r * Math.cos((a * Math.PI) / 180) - cx0, ty = dy0 + r * Math.sin((a * Math.PI) / 180) - cy0;
-          setPlace(lux, kk, tx, ty);
-          const poly = corners(lux, 4.5); // clear of BELGIUM, so the two names do not read as one
-          if (!hits(poly, null) && inside(poly)) { best = { tx, ty, poly }; break; }
-        }
-        if (best) break;
-      }
-    }
-    if (best) { setPlace(lux, kk, best.tx, best.ty); luxMoved = true; placed.push({ poly: best.poly, el: lux }); log.moved.push("LUXEMBOURG"); } else { lux.style.display = "none"; log.dropped.push("LUXEMBOURG (no spot)"); }
-  }
-  if (luxMoved) { // Luxembourg's leader is found by its dot, since the label is no longer where the leader ended
-    const l = [...svg.querySelectorAll("g.callouts line.leader")].find((q) => Math.hypot(+q.getAttribute("x1") - 660.1, +q.getAttribute("y1") - 626.5) < 3);
-    if (l) { l.dataset.snapped = "1"; const [x0, y0, x1, y1] = toSvgRect(lux.getBoundingClientRect()), sx = +l.getAttribute("x1"), sy = +l.getAttribute("y1"), pad = 1.5;
-      l.setAttribute("x2", sx < x0 ? x0 - pad : sx > x1 ? x1 + pad : sx); l.setAttribute("y2", sy < y0 ? y0 - pad : sy > y1 ? y1 + pad : sy); log.leaders.push("LUXEMBOURG"); }
-  }
-  // 3. callout leaders follow their labels: the end on the label snaps to the label's edge nearest the dot
-  const toSvg = (r) => { const m = svg.getScreenCTM().inverse(), a = new DOMPoint(r.left, r.top).matrixTransform(m), b = new DOMPoint(r.right, r.bottom).matrixTransform(m); return [a.x, a.y, b.x, b.y]; };
-  for (const t of svg.querySelectorAll("g.callouts text.lbl")) {
-    if (t.style.display === "none") continue;
-    const [x0, y0, x1, y1] = toSvg(t.getBoundingClientRect()), pad = 1.5;
-    let best = null, bd = 1e9;
-    for (const l of svg.querySelectorAll("g.callouts line.leader")) {
-      const ex = +l.getAttribute("x2"), ey = +l.getAttribute("y2"), ox = +l.dataset.ox2, oy = +l.dataset.oy2;
-      const px = isNaN(ox) ? ex : ox, py = isNaN(oy) ? ey : oy;
-      const d = Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(y0 - py, 0, py - y1));
-      if (d < bd) { bd = d; best = l; }
-    }
-    if (best && bd < 25 && !best.dataset.snapped) {
-      best.dataset.snapped = "1"; best.dataset.ox2 = best.getAttribute("x2"); best.dataset.oy2 = best.getAttribute("y2");
-      const sx = +best.getAttribute("x1"), sy = +best.getAttribute("y1");
-      const nx = Math.min(Math.max(sx, x0 - pad), x1 + pad), ny = Math.min(Math.max(sy, y0 - pad), y1 + pad);
-      // leave from the edge of the label's box nearest the dot (outside it by a hair)
-      const ex = sx < x0 ? x0 - pad : sx > x1 ? x1 + pad : nx, ey = sy < y0 ? y0 - pad : sy > y1 ? y1 + pad : ny;
-      best.setAttribute("x2", ex); best.setAttribute("y2", ey); log.leaders.push(txt(t));
-    }
-  }
-
   const sizes = {};
   for (const t of svg.querySelectorAll("text")) { if (t.style.display === "none" || !vis(t) || !onFrame(t)) continue; const m = t.getScreenCTM(), fs = (+t.getAttribute("font-size") || 10) * Math.hypot(m.a, m.b); (sizes[kind(t)] ||= []).push(Math.round(fs * 10) / 10); }
   log.sizes = Object.fromEntries(Object.entries(sizes).map(([kd, v]) => [kd, { n: v.length, min: Math.min(...v), median: v.sort((a, b) => a - b)[v.length >> 1], max: Math.max(...v) }]));
+  log.kept = placed.map((q) => txt(q.el));
   // ----- legend and scale bar below the map -----
   const lg = svg.querySelector(".th-terrain .legend");
   const row = mk("display:flex;justify-content:space-between;align-items:flex-end;margin:" + p.gap + "px " + PAD + "px 0");
   if (lg) {
-    const L = 218, H = 76, S = p.legendScale, ns = "http://www.w3.org/2000/svg", ls = document.createElementNS(ns, "svg");
+    const L = 234, H = 76, S = p.legendScale, ns = "http://www.w3.org/2000/svg", ls = document.createElementNS(ns, "svg");
     ls.setAttribute("class", "map-svg legend-svg"); ls.setAttribute("data-view", "terrain"); ls.setAttribute("viewBox", "-1 -1 " + (L + 2) + " " + (H + 2));
     ls.style.cssText = "display:block;width:" + (L + 2) * S + "px;height:" + (H + 2) * S + "px;overflow:visible;flex:none";
-    const g = lg.cloneNode(true); g.removeAttribute("transform"); ls.appendChild(g); row.appendChild(ls);
+    const g = lg.cloneNode(true); g.removeAttribute("transform"); g.querySelector(".legend-box").setAttribute("width", L); ls.appendChild(g); row.appendChild(ls); // the box is a little wider than the page's: the "m" after 3,000 sat on its edge
   }
   if (p.scale) {
     const Lb = p.scale.units * k, h = 12, fs = 21, ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), w = Lb + fs * 3;
@@ -429,7 +328,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   }
   card.appendChild(row);
   const foot = mk("position:absolute;left:" + PAD + "px;right:" + PAD + "px;bottom:" + p.footBottom + "px");
-  foot.append(mk("font-size:19px;opacity:0.62;margin-bottom:8px", "Approximate: the scale varies across the map"), mk("font-size:" + p.creditSize + "px;opacity:0.78;white-space:nowrap", p.credit));
+  foot.append(mk("font-size:" + p.noteSize + "px;opacity:0.62;margin-bottom:8px", "Approximate: the scale varies across the map"), mk("font-size:" + p.creditSize + "px;opacity:0.78;white-space:nowrap", p.credit));
   card.appendChild(foot);
   await new Promise((r) => setTimeout(r, 900));
   const r = card.getBoundingClientRect(), rb = row.getBoundingClientRect(), fb = foot.getBoundingClientRect();
@@ -459,7 +358,8 @@ async function render(chrome, job) {
   return { file, size: `${Math.round(m.w * k)}x${Math.round(m.h * k)}` };
 }
 
-const PIN = { top: 36, gap: 18, px: { small: 13.5, smallMin: 10, city: 16, cityMin: 11.5, range: 16, rangeMin: 12, sea: 15, seaMin: 11 }, legendScale: 1.2, footBottom: 28, creditSize: 23, dropNames: ["Podgorica", "Pristina", "Skopje", "Tirana"] };
+const PIN = { top: 36, gap: 18, minPx: 22, targetPx: 24, legendScale: 1.5, footBottom: 28, creditSize: 24, noteSize: 22,
+  keepRanges: ["Alps", "Scandinavian Mountains", "Carpathians", "Pyrenees"], keepSeas: ["Mediterranean Sea", "North Sea", "Norwegian Sea", "Baltic Sea", "Barents Sea", "Black Sea"] };
 // The tall pin: composed at exactly canvas size, photographed at twice that and scaled down to canvas size (sharper text than drawing at 1x).
 async function renderTall(chrome, job) {
   const [cw, ch] = job.pinterest.canvas;

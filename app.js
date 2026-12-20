@@ -310,18 +310,24 @@
   // the width check, but never taller than ~500px; laptops use a fine pointer).
   const phoneQuery = window.matchMedia("(max-width: 700px), (pointer: coarse) and (max-height: 500px)");
 
-  // The picker the user is currently selecting from: the visible map or globe,
-  // falling back to the search box when the dropdown view is active.
-  function getBackTarget() {
-    if (!mapSection.hidden) return mapSection;
-    if (!globeSection.hidden) return globeSection;
-    return searchSection;
+  // "Back to ..." scrolls up to the Map/Globe/Search switcher (the top of the picker panel), leaving a little room above it so the
+  // controls are not cut off against the edge of the screen.
+  const BACK_SCROLL_MARGIN = 16;
+  function scrollToPicker() {
+    const top = document.getElementById("explore-view-toggle").getBoundingClientRect().top + window.scrollY - BACK_SCROLL_MARGIN;
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
   }
 
   function backTargetLabel() {
     if (!mapSection.hidden) return "map";
     if (!globeSection.hidden) return "globe";
     return "search";
+  }
+
+  // The card stays on screen when the view is switched, so its button is re-labelled to match the view that is showing.
+  function syncBackLabel() {
+    const btn = factCard.querySelector(".back-to-map");
+    if (btn) btn.innerHTML = `&uarr; Back to ${backTargetLabel()}`;
   }
 
   // Touch screens turned sideways only: the quiz page stays scrolled down there.
@@ -578,7 +584,7 @@
 
   factCard.addEventListener("click", (evt) => {
     if (evt.target.closest(".back-to-map")) {
-      getBackTarget().scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollToPicker();
       return;
     }
     const link = evt.target.closest(".border-chip");
@@ -2432,6 +2438,7 @@
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-selected", String(active));
     });
+    syncBackLabel();
     // Catch the map/globe up with a country picked while they were hidden.
     if (isMap) exploreMap.ensureLoaded().then(() => syncSelection({ recenter: true })).catch(() => {});
     if (isGlobe) exploreGlobe.ensureLoaded().then(() => syncSelection({ recenter: true })).catch(() => {});

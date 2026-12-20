@@ -1,5 +1,6 @@
 {
   "_readme": "Optional hand-written \"Did you know?\" facts, keyed by ISO alpha-3 code. When a country has an entry it is used on the country-of-the-day and quiz answer slides and in the caption's first line, instead of the automatic fact. Keep each to one sentence under 140 characters that names the country (so it reads on its own as a caption hook). Check the fact before adding it.",
   "JOR": "The Dead Sea shore in Jordan is the lowest point on land on Earth, more than 430 m below sea level.",
-  "FIN": "Finland has about 188,000 lakes and ponds, yet its nickname is the Land of a Thousand Lakes."
+  "FIN": "Finland has about 188,000 lakes and ponds, yet its nickname is the Land of a Thousand Lakes.",
+  "FRA": "France's longest land border isn't in Europe: it's with Brazil, through French Guiana."
 }

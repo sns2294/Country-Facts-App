@@ -30,6 +30,13 @@
   <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="stylesheet" href="style.css?v=6b0a4e6f" />
+  <style>
+    /* Layout reserved before the first paint (see the script before app.js). Kept here, not in style.css, because every country page carries style.css's version stamp. */
+    /* The "Data last updated" line is filled in by script; an empty line still takes its height, so the credits below do not jump down. */
+    .site-footer .data-updated:empty::before { content: "\200b"; }
+    /* A ?country= link fills the page after a fetch; until then the footer stays invisible (it keeps its place) so it is not seen jumping down. */
+    html.country-pending .site-footer { visibility: hidden; }
+  </style>
 </head>
 <body>
   <header class="app-header">
@@ -269,10 +276,27 @@
     <p class="footer-feedback"><a href="maps/">Maps</a> <span aria-hidden="true">·</span> <a href="mailto:hello@countryfacts.app">Send feedback</a> <span aria-hidden="true">·</span> <a href="https://ko-fi.com/countryfacts" target="_blank" rel="noopener">☕ Support Country Facts</a></p>
   </footer>
 
+  <script>
+  // Applies the ?view= / ?section= / ?country= deep links (see applyUrlParams in app.js) before the first paint, so the page is laid out once and nothing jumps when app.js runs.
+  (function () {
+    var p = new URLSearchParams(location.search), v = p.get("view"), q = p.get("section") === "quiz", c = p.get("country");
+    function set(id, hide) { var e = document.getElementById(id); if (e) e.hidden = hide; }
+    function mark(sel, key, val) { document.querySelectorAll(sel).forEach(function (b) { var on = b.dataset[key] === val; b.classList.toggle("active", on); b.setAttribute("aria-selected", String(on)); }); }
+    if (v === "map" || v === "globe") {
+      var s = document.querySelector(".search-section"); if (s) s.hidden = true;
+      set("map-section", v !== "map"); set("globe-section", v !== "globe"); mark("#explore-view-toggle button", "view", v);
+    }
+    if (q) { set("explore-section", true); set("quiz-section", false); mark("#section-toggle button", "section", "quiz"); }
+    if (c && /^[a-z]{2,3}$/i.test(c)) {
+      var r = document.documentElement; r.classList.add("country-pending");
+      setTimeout(function () { r.classList.remove("country-pending"); }, 4000);
+    }
+  })();
+  </script>
   <script src="shape-rules.js?v=bae6808a"></script>
   <script src="country-text.js?v=a743778b"></script>
   <script src="language-quiz.js?v=0289c284"></script>
-  <script src="app.js?v=515c3291"></script>
+  <script src="app.js?v=2eb695ce"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "343745cb2e694b1b8d64676fa629fe97"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

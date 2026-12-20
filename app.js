@@ -3333,7 +3333,11 @@
     setView(view === "map" || view === "globe" ? view : "dropdown");
     setAppSection(params.get("section") === "quiz" ? "quiz" : "explore");
     const code = params.get("country");
-    if (code && /^[a-z]{2,3}$/i.test(code)) selectCountryByCode(code, { recenter: true });
+    if (code && /^[a-z]{2,3}$/i.test(code)) {
+      selectCountryByCode(code, { recenter: true }).finally(() => document.documentElement.classList.remove("country-pending"));
+    } else {
+      document.documentElement.classList.remove("country-pending");
+    }
   }
 
   initDarkMode();

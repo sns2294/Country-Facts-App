@@ -184,7 +184,8 @@ html.map-viewer-open, html.map-viewer-open body { overflow: hidden; overscroll-b
 .maps-page { --th-hatch-line: rgba(15, 15, 15, 0.85); --th-veil: rgba(231, 228, 220, 0.84); --th-halo: rgba(255, 255, 255, 0.8); --th-border: rgba(60, 50, 40, 0.5); --range: #4a3f35; --range-halo: rgba(255, 255, 255, 0.7); }
 :root.dark .maps-page { --th-hatch-line: rgba(255, 255, 255, 0.9); --th-veil: rgba(15, 26, 36, 0.8); --th-halo: rgba(0, 0, 0, 0.75); --th-border: rgba(255, 255, 255, 0.5); --range: #e9e2d9; --range-halo: rgba(0, 0, 0, 0.8); }
 .maps-page .view-tabs { display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 0.75rem; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 999px; background: var(--surface); }
-.maps-page .view-tabs[hidden] { display: none; }
+/* Until the script un-hides the switcher it still takes its space (invisible), so the map does not jump down when it appears. */
+.maps-page .view-tabs[hidden] { display: inline-flex !important; visibility: hidden; } /* !important: style.css hides every [hidden] with it */
 .maps-page .view-tab { min-height: 2.2rem; padding: 0.3rem 1rem; border: 0; border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: 0.92rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .maps-page .view-tab:hover { background: rgba(128, 128, 128, 0.14); }
 .maps-page .view-tab[aria-selected="true"] { background: var(--accent); color: var(--bg); font-weight: 600; }

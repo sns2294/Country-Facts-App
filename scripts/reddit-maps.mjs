@@ -30,6 +30,7 @@ const CHROME = process.env.CHROME_PATH || ["/Applications/Google Chrome.app/Cont
 const CREDIT = {
   population: "countryfacts.app · Data: WorldPop (CC BY 4.0) / Natural Earth",
   terrain: "countryfacts.app · Data: NOAA ETOPO 2022 / Natural Earth",
+  political: "countryfacts.app · Data: Natural Earth",
 };
 const LONG_SIDE = Number(process.env.LONG_SIDE) || 2600; // pixels on the long side of each image
 const MAX_BYTES = 4.8 * 1024 * 1024; // Reddit's limit is 20 MB; the request was under 5 MB
@@ -98,13 +99,13 @@ const COUNTRY_PINS = {
   italy: { nudge: { "Ligurian Sea": [-55, 0], "Adriatic Sea": [50, -5] }, seas: ["Mediterranean Sea", "Adriatic Sea", "Tyrrhenian Sea", "Ionian Sea", "Ligurian Sea"], cities: ["Rome", "Milan", "Naples", "Palermo"], compact: 60, cityAlt: true, maxMH: 900 },
   brazil: { nudge: { "São Paulo": [0, 34], "Atlantic Ocean": [65, 0] }, seas: ["Atlantic Ocean"], cities: ["São Paulo", "Rio de Janeiro", "Brasília", "Salvador", "Manaus", "Fortaleza"], compact: 60, cityAlt: true, maxMH: 900 },
   mexico: { seas: ["Gulf of Mexico", "Pacific Ocean"], cities: ["Mexico City", "Guadalajara", "Monterrey", "Tijuana"], compact: 60, cityAlt: true, maxMH: 900 },
-  canada: { nudge: { "Montreal": [0, -16], "Hudson Bay": [-45, 25], "Atlantic Ocean": [70, 50] }, seas: ["Pacific Ocean", "Atlantic Ocean", "Hudson Bay", "Arctic Ocean", "Labrador Sea"], cities: ["Toronto", "Montreal", "Ottawa", "Vancouver", "Calgary"], compact: 60, cityAlt: true, maxMH: 900 },
+  canada: { nudge: { "Ottawa": [0, 13], "Toronto": [0, 6], "Hudson Bay": [-45, 25], "Atlantic Ocean": [70, 50] }, seas: ["Pacific Ocean", "Atlantic Ocean", "Hudson Bay", "Arctic Ocean", "Labrador Sea"], cities: ["Toronto", "Montreal", "Ottawa", "Vancouver", "Calgary"], compact: 60, cityAlt: true, maxMH: 900 },
   australia: { nudge: { "Southern Ocean": [-85, 10] }, seas: ["Indian Ocean", "Coral Sea", "Tasman Sea", "Southern Ocean"], cities: ["Sydney", "Melbourne", "Brisbane", "Perth", "Canberra"], compact: 60, cityAlt: true, maxMH: 900 },
 };
 const DETAIL_COUNTRIES = JSON.parse(fs.readFileSync(path.join(ROOT, "site.config.json"), "utf8")).detailPages;
 
 // Which theme reads better at a glance, per kind of image.
-const THEME = { population: "dark", terrain: "light" };
+const THEME = { population: "dark", terrain: "light", political: "light" };
 for (const a of process.argv) { const m = a.match(/^--(population|terrain)=(light|dark)$/); if (m) THEME[m[1]] = m[2]; }
 
 // Population images whose frame shows Thailand say why it is dotted (see NODATA_UNUSABLE in scripts/regional-thematic.mjs).
@@ -173,6 +174,16 @@ function jobs(only) {
       title: `Map of ${regionName(r)}`, sub: kind === "population" ? "Population density" : "Terrain",
       scale: { km, units: (km * g.scale) / 6371 },
       pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], keepRanges: pc.keepRanges || [], keepSeas: pc.keepSeas || [], countryNames: true, view: kind, forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: kind === "population" ? pc.cities || [] : [], legendScale: (typeof pc.legendScale === "object" ? pc.legendScale[kind] : pc.legendScale) || (kind === "population" ? 1.4 : 1.5), maxMH: typeof pc.maxMH === "object" ? pc.maxMH[kind] : pc.maxMH, seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, nudge: pc.nudge || {}, ...(pc.ctaPx ? { ctaPx: pc.ctaPx } : {}), ...(pc.compact ? { compact: pc.compact } : {}), ...(pc.cityAlt ? { cityAlt: true } : {}), ...(pc.promote ? { promote: pc.promote } : {}), ...(pc.disputeReach ? { disputeReach: pc.disputeReach } : {}), offLand: pc.offLand || [], legendInside: pc.legendInside, ...(pc.countryPx ? { countryPx: pc.countryPx, contextPx: pc.contextPx } : {}) },
+    });
+  }
+  for (const [id, pc] of Object.entries(PIN_REGIONS)) { // the political view: the page's own colours, borders and disputed areas, with country names first and then the capitals that fit
+    const R = cfg[id], g = pageScale(R), r = MAP_REGIONS.find((x) => x.id === id), km = niceBar(g.scale / 6371, g.width * (pc.crop ? pc.crop[2] / g.width : 1));
+    const html = fs.readFileSync(path.join(ROOT, "maps", id, "index.html"), "utf8"), caps = [...new Set([...html.matchAll(/<text class="capname[^"]*"[^>]*>([^<]+)</g)].map((m) => m[1].trim()))];
+    list.push({
+      id: `${id}-pinterest-political`, rasterId: id, kind: "political", file: `political-${id}-pinterest.png`, dark: false,
+      url: `file://${ROOT}/maps/${id}/index.html`, svgSel: "svg.map-svg", rasterDir: path.join(RASTERS, id), expect: { width: g.width, height: g.height },
+      title: `Map of ${regionName(r)}`, sub: "Political map", scale: { km, units: (km * g.scale) / 6371 },
+      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], legendSel: ".no-legend", keepRanges: [], keepSeas: pc.keepSeas || [], countryNames: true, view: "political", forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: caps, cityPx: 19, citiesLast: true, legendScale: 1.4, maxMH: typeof pc.maxMH === "object" ? pc.maxMH.terrain : pc.maxMH, seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, nudge: pc.political?.nudge || {}, ...(pc.promote ? { promote: pc.promote } : {}), ...(pc.disputeReach ? { disputeReach: pc.disputeReach } : {}), offLand: pc.offLand || [], cityAlt: true, countryPx: pc.countryPx || 22, contextPx: pc.contextPx || 18, ...(pc.compact ? { compact: pc.compact } : {}) },
     });
   }
   for (const slug of DETAIL_COUNTRIES) {
@@ -366,6 +377,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
     sc.append(s, mk("font-size:" + (p.noteSize - 2) + "px;opacity:0.62;margin-top:10px;text-align:right;white-space:nowrap", "Scale is approximate"));
     row.appendChild(sc);
   }
+  if (!lg) row.style.justifyContent = "flex-end";
   card.appendChild(row);
   if (p.legendInside) { // the legend and scale bar sit on the map's empty ocean (corner: "left" or "right"), not in a row under it
     const right = p.legendInside.corner === "right";
@@ -411,7 +423,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
     const tx = +t.getAttribute("x"), ty = +t.getAttribute("y"); let best, bd = 1e9;
     for (const d of dots) { const dd = Math.hypot(dcx(d) - tx, dcy(d) - ty); if (dd < bd) { bd = dd; best = d; } }
     if (best) dotOf.set(t, best);
-    if (best && t.getAttribute("text-anchor") === "middle") { t.setAttribute("text-anchor", "start"); t.setAttribute("x", best.getAttribute("cx")); t.setAttribute("y", +best.getAttribute("cy") + 3); } // a capital's name sits under its dot on the page: it goes beside it, like the other cities
+    if (best && t.getAttribute("text-anchor") !== "start") { t.setAttribute("text-anchor", "start"); t.setAttribute("x", best.getAttribute("cx")); t.setAttribute("y", +best.getAttribute("cy") + 3); } // a capital's name sits under its dot on the page: it goes beside it, like the other cities
   }
   { const top = svg.querySelector("g.labels") || svg; for (const t of svg.querySelectorAll("text.sea")) if (t.parentNode !== top) top.appendChild(t); } // a sea name is drawn over the land layer, where the country pages put it under
   for (const l of svg.querySelectorAll("line.leader, .scalebar, .callout-ring")) l.style.display = "none"; // the country pages' own scale bar and callout rings: the pin has its own bar
@@ -429,7 +441,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   };
   const keepOrder = (t) => { const i = p.keepRanges.indexOf(txt(t)); return i < 0 ? 99 : i; };
   const forced = (t) => p.forceNames.includes(txt(t)), lakeOk = (t) => p.keepLakes.includes(txt(t));
-  const rank = (t) => forced(t) ? -1 : (p.seaFirst && kind(t) === "sea") ? -0.7 : (p.countryNames ? { city: -0.5, country: 0, dispute: 1, range: 3, sea: 4, context: 5 } : { range: 0, sea: 1 })[kind(t)] ?? 6; // ranges first, then the countries (when kept), then waters, then the neighbours
+  const rank = (t) => forced(t) ? -1 : (p.seaFirst && kind(t) === "sea") ? -0.7 : (p.countryNames ? { city: p.citiesLast ? 2 : -0.5, country: 0, dispute: 1, range: 3, sea: 4, context: 5 } : { range: 0, sea: 1 })[kind(t)] ?? 6; // ranges first, then the countries (when kept), then waters, then the neighbours
   const targetOf = (t) => { const kd = kind(t); return kd === "country" ? p.countryPx : kd === "city" ? p.cityPx : kd === "context" || kd === "dispute" ? p.contextPx : p.targetPx; };
   const minOf = (t) => { const kd = kind(t); return forced(t) ? 17 : (kd === "sea" && p.seaMinPx) ? p.seaMinPx : lakeOk(t) ? 18 : kd === "city" ? p.cityPx * 0.9 : kd === "country" ? p.countryPx * 0.8 : kd === "context" || kd === "dispute" ? p.contextPx * 0.9 : kd === "range" ? p.minPx - 4 : p.minPx; };
   const placed = []; // [{poly, el}]
@@ -440,7 +452,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   const ring = []; // offsets in pixels, nearest first: a label slides only as far as its kind may (reach)
   for (const r of [0, 8, 14, 20, 28, 36, 46, 58, 72, 90, 110, 130, 155, 180, 205]) for (let a = 0; a < (r ? 16 : 1); a++) { const th = (a * Math.PI) / 8 + 0.2; ring.push([Math.round(r * Math.cos(th)), Math.round(r * 0.75 * Math.sin(th)), r]); }
   const reach = (kd) => ({ country: 90, dispute: p.disputeReach || 36, context: 46, sea: 130, city: p.cityAlt ? 26 : 40 })[kd] ?? 155;
-  for (const t of items) if (kind(t) === "city") { scaleAbout(t, 1, "anchor"); { const nd = p.nudge[txt(t)] || [0, 0]; setPlace(t, Math.max(1, p.cityPx / fsOf(t)), nd[0], nd[1]); } reserved.push({ poly: corners(t, 4), el: t }); t.setAttribute("transform", t.dataset.base); if (!t.dataset.base) t.removeAttribute("transform"); }
+  for (const t of items) if (kind(t) === "city" && !p.citiesLast) { scaleAbout(t, 1, "anchor"); { const nd = p.nudge[txt(t)] || [0, 0]; setPlace(t, Math.max(1, p.cityPx / fsOf(t)), nd[0], nd[1]); } reserved.push({ poly: corners(t, 4), el: t }); t.setAttribute("transform", t.dataset.base); if (!t.dataset.base) t.removeAttribute("transform"); }
   for (const t of items) {
     const kd = kind(t);
     if (kd === "other") continue;
@@ -459,7 +471,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
         setPlace(t, kk, dx, dy + nd[1] + (kd === "city" ? dys : 0));
         const poly = corners(t, 4);
         if (!inside(poly) || hits(poly, res) || (kd === "sea" && !lakeOk(t) && onLand(t)) || (p.offLand.includes(txt(t)) && onLand(t, [-0.2, 0.1, 0.5, 0.9, 1.2], ownPaths(t)))) continue; // offLand: a small island whose name would hide it sits beside it, in the water
-        placed.push({ poly, el: t }); ok = true; const dot = dotOf.get(t); if (dot) { dot.style.display = ""; if (dot.tagName === "rect") { const w = 9 / k, x = dcx(dot), y = dcy(dot); dot.setAttribute("x", x - w / 2); dot.setAttribute("y", y - w / 2); dot.setAttribute("width", w); dot.setAttribute("height", w); dot.setAttribute("transform", "rotate(45 " + x + " " + y + ")"); } else dot.setAttribute("r", 4.6 / k); dot.style.setProperty("fill", fg, "important"); dot.style.setProperty("stroke", bg, "important"); dot.style.setProperty("stroke-width", 1.8 / k + "px", "important"); } if (dx || dy) log.moved.push(txt(t)); break;
+        placed.push({ poly, el: t }); ok = true; const dot = dotOf.get(t); if (kd === "city") (log.cities ||= []).push(txt(t) + (dot ? " [" + dot.tagName + " " + dcx(dot) + "," + dcy(dot) + "]" : " [no dot]")); if (dot) { dot.style.display = ""; if (dot.tagName === "rect") { const w = 9 / k, x = dcx(dot), y = dcy(dot); dot.setAttribute("x", x - w / 2); dot.setAttribute("y", y - w / 2); dot.setAttribute("width", w); dot.setAttribute("height", w); dot.setAttribute("transform", "rotate(45 " + x + " " + y + ")"); } else dot.setAttribute("r", 4.6 / k); dot.style.setProperty("fill", fg, "important"); dot.style.setProperty("stroke", bg, "important"); dot.style.setProperty("stroke-width", 1.8 / k + "px", "important"); } if (dx || dy) log.moved.push(txt(t)); break;
         }
         if (ok) break;
       }
@@ -548,15 +560,25 @@ async function renderTall(chrome, job) {
   let base = new Set();
   const N = params.keepCities.length;
   if (N) { const m0 = await compose(0, false); base = new Set(m0.log.lostCountries || []); }
-  for (let n = N; ; n--) {
+  const costs = (mm) => (mm.log.lostCountries || []).filter((c) => !base.has(c));
+  if (params.citiesLast) { m = await compose(N, true); } else if (N > 12) { // many capitals (the political view): the most that cost no country name, by halving
+    let lo = 0, hi = N, best = null;
+    m = await compose(N, true);
+    if (!costs(m).length) best = N; else {
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1, mm = await compose(mid, true); if (costs(mm).length) hi = mid; else { lo = mid; best = mid; } }
+      if (best === null) best = 0;
+      console.log(`${job.id}: ${best} of ${N} capitals fit without losing a country name`);
+      m = await compose(best, true);
+    }
+  } else for (let n = N; ; n--) {
     m = await compose(n, n < N || N > 0);
-    const extra = (m.log.lostCountries || []).filter((c) => !base.has(c));
+    const extra = costs(m);
     if (!extra.length) break;
     if (n === 0) break;
     console.log(`${job.id}: no room for ${extra.join(", ")} with ${n} cities; trying ${n - 1}`);
   }
   if (m.log.lostCountries?.length) console.log(`${job.id}: no room for ${m.log.lostCountries.join(", ")}`);
-  if (!m.rasters) throw new Error(`${job.id}: no raster is showing`);
+  if (!m.rasters && job.kind !== "political") throw new Error(`${job.id}: no raster is showing`);
   if (process.env.PIN_DEBUG) console.log(JSON.stringify(m));
   await chrome.send("Emulation.setDeviceMetricsOverride", { width: cw, height: ch, deviceScaleFactor: 2, mobile: false });
   await new Promise((r) => setTimeout(r, 1500));

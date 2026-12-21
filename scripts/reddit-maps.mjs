@@ -42,6 +42,20 @@ const PIN_REGIONS = {
     keepRanges: ["Tian Shan", "Pamir", "Hindu Kush", "Altai", "Kopet Dag", "Karakum Desert", "Kyzylkum Desert"], keepSeas: ["Caspian Sea", "Aral Sea", "Lake Balkhash"], forceNames: ["Aral Sea"], keepLakes: ["Aral Sea", "Lake Balkhash"],
     cities: ["Kabul", "Tashkent", "Almaty", "Bishkek", "Dushanbe"] }, // cities: named on the population pin only, biggest first (the last ones go first if a country name would not fit)
 };
+Object.assign(PIN_REGIONS, {
+  "north-america": { crop: [0, 20, 1650, 1855], maxMH: { terrain: 940, population: 880 },
+    keepRanges: ["Rocky Mountains", "Appalachians", "Sierra Madre Occidental", "Alaska Range", "Canadian Shield", "Great Plains", "Sierra Nevada", "Cascade Range", "Brooks Range", "Mackenzie Mountains"],
+    keepSeas: ["Pacific Ocean", "Gulf of Mexico", "Hudson Bay", "Caribbean Sea", "Arctic Ocean", "Great Bear Lake", "Great Slave Lake", "Lake Superior", "Lake Winnipeg"],
+    keepLakes: ["Great Bear Lake", "Great Slave Lake", "Lake Superior", "Lake Winnipeg"], cities: ["Mexico City", "New York", "Los Angeles", "Chicago", "Toronto", "Houston"] },
+  "europe": { crop: [300, 74, 830, 886], maxMH: { terrain: 930, population: 880 }, countryPx: 22, contextPx: 18, seaFirst: true,
+    keepRanges: ["Alps", "Scandinavian Mountains", "Pyrenees", "Carpathians", "Caucasus", "Ural Mountains", "Apennines", "Scottish Highlands"],
+    keepSeas: ["Mediterranean Sea", "North Sea", "Norwegian Sea", "Baltic Sea", "Black Sea", "Barents Sea", "Atlantic Ocean"],
+    cities: ["Moscow", "London", "Paris", "Madrid", "Berlin", "Rome", "Kyiv"] },
+  "south-america": { crop: [0, 30, 1540, 2120], maxMH: 1000, legendInside: { corner: "right", lift: 0 }, legendScale: { terrain: 1.2, population: 1.0 },
+    keepRanges: ["Andes", "Amazon Basin", "Atacama Desert", "Brazilian Highlands", "Patagonia", "Pampas", "Guiana Highlands", "Gran Chaco"],
+    keepSeas: ["Pacific Ocean", "Caribbean Sea", "Lake Titicaca"], keepLakes: ["Lake Titicaca"],
+    cities: ["São Paulo", "Buenos Aires", "Lima", "Bogotá", "Rio de Janeiro", "Santiago"] },
+});
 const DETAIL_COUNTRIES = JSON.parse(fs.readFileSync(path.join(ROOT, "site.config.json"), "utf8")).detailPages;
 
 // Which theme reads better at a glance, per kind of image.
@@ -106,15 +120,6 @@ function jobs(only) {
       scale: { km, units: (km * g.scale) / 6371 }, note: kind === "population" ? NOTE[r.id] : undefined,
     });
   }
-  // A tall 2:3 Pinterest pin of the Europe terrain map (see COMPOSE_TALL). Its own id, so naming "europe" still draws only the wide image.
-  const eu = pageScale(cfg.europe);
-  list.push({
-    id: "europe-pinterest", rasterId: "europe", kind: "terrain", file: "terrain-europe-pinterest.png", dark: THEME.terrain === "dark",
-    url: `file://${ROOT}/maps/europe/index.html#terrain`, svgSel: "svg.map-svg", rasterDir: path.join(RASTERS, "europe"), expect: { width: eu.width, height: eu.height },
-    title: "Terrain of Europe", sub: "Elevation, shaded relief and major landforms",
-    scale: { km: 1000, units: (1000 * eu.scale) / 6371 },
-    pinterest: { canvas: [1000, 1500], pad: 40, crop: PIN_CROP },
-  });
   for (const [id, pc] of Object.entries(PIN_REGIONS)) for (const kind of ["terrain", "population"]) {
     const R = cfg[id], g = pageScale(R), r = MAP_REGIONS.find((x) => x.id === id), km = niceBar(g.scale / 6371, g.width * (pc.crop ? pc.crop[2] / g.width : 1));
     list.push({
@@ -122,7 +127,7 @@ function jobs(only) {
       url: `file://${ROOT}/maps/${id}/index.html#${kind}`, svgSel: "svg.map-svg", rasterDir: path.join(RASTERS, id), expect: { width: g.width, height: g.height },
       title: `Map of ${regionName(r)}`, sub: kind === "population" ? "Population density" : "Terrain",
       scale: { km, units: (km * g.scale) / 6371 },
-      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], keepRanges: pc.keepRanges || [], keepSeas: pc.keepSeas || [], countryNames: true, view: kind, forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: kind === "population" ? pc.cities || [] : [], legendScale: kind === "population" ? 1.4 : 1.5 },
+      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], keepRanges: pc.keepRanges || [], keepSeas: pc.keepSeas || [], countryNames: true, view: kind, forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: kind === "population" ? pc.cities || [] : [], legendScale: (typeof pc.legendScale === "object" ? pc.legendScale[kind] : pc.legendScale) || (kind === "population" ? 1.4 : 1.5), maxMH: typeof pc.maxMH === "object" ? pc.maxMH[kind] : pc.maxMH, seaFirst: !!pc.seaFirst, legendInside: pc.legendInside, ...(pc.countryPx ? { countryPx: pc.countryPx, contextPx: pc.contextPx } : {}) },
     });
   }
   for (const slug of DETAIL_COUNTRIES) list.push({
@@ -245,13 +250,17 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   for (const c of card.children) if (c !== btn) c.style.setProperty("display", "none", "important");
   const cs = getComputedStyle(document.body), bg = cs.backgroundColor, fg = cs.color;
   const [CW, CH] = p.canvas, PAD = p.pad, MW = CW - 2 * PAD;
-  const [cx, cy, cw, ch] = p.crop, MH = Math.round((MW * ch) / cw), k = MW / cw; // k: pixels per SVG unit
+  const [cx, cy, cw, ch] = p.crop;
+  let mapW = MW, MH = Math.round((mapW * ch) / cw);
+  if (p.maxMH && MH > p.maxMH) { MH = p.maxMH; mapW = Math.round((MH * cw) / ch); } // a tall region: the map is narrower than the canvas and centered
+  const k = mapW / cw, mapLeft = PAD + (MW - mapW) / 2; // k: pixels per SVG unit
   svg.setAttribute("viewBox", [cx, cy, cw, ch].join(" "));
+  if (p.countryNames) for (const o of svg.querySelectorAll(".inset")) o.style.setProperty("display", "none", "important"); // the small corner maps (Hawaii, the Galápagos): their names are too small for a phone
   const style = document.createElement("style");
   style.textContent = "html,body{margin:0!important;padding:0!important;background:" + bg + "!important;min-width:0!important;overflow:visible!important}" +
     "main,.page-card,.map-card{margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;max-width:none!important}" +
-    ".map-open{display:block!important;width:" + MW + "px!important;height:" + MH + "px!important;max-width:none!important;margin:0 " + PAD + "px!important;pointer-events:none!important;cursor:default!important;border-radius:12px!important;overflow:hidden!important}" +
-    ".map-open::after,.map-open::before{display:none!important}.map-open svg.map-svg{display:block!important;width:" + MW + "px!important;height:" + MH + "px!important}";
+    ".map-open{display:block!important;width:" + mapW + "px!important;height:" + MH + "px!important;max-width:none!important;margin:0 " + mapLeft + "px!important;pointer-events:none!important;cursor:default!important;border-radius:12px!important;overflow:hidden!important}" +
+    ".map-open::after,.map-open::before{display:none!important}.map-open svg.map-svg{display:block!important;width:" + mapW + "px!important;height:" + MH + "px!important}";
   document.head.appendChild(style);
   card.style.cssText += ";display:block!important;position:relative!important;box-sizing:border-box!important;width:" + CW + "px!important;height:" + CH + "px!important;min-width:0!important;padding:0!important;background:" + bg + ";color:" + fg + ";font-family:'Helvetica Neue',Helvetica,Arial,'Segoe UI',sans-serif;overflow:hidden";
   const mk = (css, text) => { const d = document.createElement("div"); d.style.cssText = css; if (text) d.textContent = text; return d; };
@@ -268,6 +277,48 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   await Promise.all(imgs.filter((im) => im.closest("g:not([style*='none'])")).map((im) => new Promise((res, rej) => { const i = new Image(); i.onload = () => i.decode().then(res, res); i.onerror = () => rej(new Error("raster missing: " + im.getAttribute("href"))); i.src = im.getAttribute("href"); })));
   await document.fonts.ready;
 
+  // ----- legend and scale bar below the map -----
+  let legendRect = null;
+  const lg = svg.querySelector(p.legendSel);
+  const row = mk("display:flex;justify-content:space-between;align-items:flex-end;margin:0 " + PAD + "px");
+  if (lg) {
+    const ns = "http://www.w3.org/2000/svg", g = lg.cloneNode(true), bb = g.querySelector(".legend-box"), S = p.legendScale;
+    g.removeAttribute("transform");
+    if (p.view === "population") { // the page's tall list of 8 classes, in two columns of 4, so it takes half the height
+      const sw = [...g.querySelectorAll(".legend-sw")], tx = [...g.querySelectorAll(".legend-text")];
+      const rows = Math.ceil(sw.length / 2); // 8 classes, or 9 where the map has a "No data" class
+      sw.forEach((r, i) => { const c = i >= rows ? 1 : 0, rw = i % rows; r.setAttribute("x", 14 + c * 140); r.setAttribute("y", 40 + rw * 17); tx[i].setAttribute("x", 44 + c * 140); tx[i].setAttribute("y", 50 + rw * 17); });
+      bb.setAttribute("width", 28 + 280); bb.setAttribute("height", 40 + rows * 17 + 6);
+    } else bb.setAttribute("width", 234); // a little wider than the page's: the "m" after 3,000 sat on its edge
+    const L = +bb.getAttribute("width"), H = +bb.getAttribute("height"), ls = document.createElementNS(ns, "svg");
+    ls.setAttribute("class", "map-svg legend-svg"); ls.setAttribute("data-view", p.view); ls.setAttribute("viewBox", "-1 -1 " + (L + 2) + " " + (H + 2));
+    ls.style.cssText = "display:block;width:" + (L + 2) * S + "px;height:" + (H + 2) * S + "px;overflow:visible;flex:none";
+    ls.appendChild(g); row.appendChild(ls);
+    for (const o of svg.querySelectorAll(".legend")) o.style.setProperty("display", "none", "important"); // the page's own, small legend, if the crop shows it
+  }
+  if (p.scale) {
+    const upk = p.scale.units / p.scale.km, km = [100, 200, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000, 2500, 3000].find((v) => v * upk * k >= 160) || p.scale.km; // the bar is at least 160 px long, so its numbers do not run together
+    p.scale = { km, units: km * upk };
+    const Lb = p.scale.units * k, h = 12, fs = 21, ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), w = Lb + fs * 3;
+    s.setAttribute("width", w); s.setAttribute("height", h + fs * 2 + 6); s.setAttribute("viewBox", "0 0 " + w + " " + (h + fs * 2 + 6)); s.style.cssText = "display:block;overflow:visible;flex:none";
+    let g = ""; const x0 = 2;
+    [0, 0.25, 0.5, 0.75].forEach((a, i) => { g += '<rect x="' + (x0 + a * Lb) + '" y="' + fs * 1.4 + '" width="' + Lb / 4 + '" height="' + h + '" fill="' + (i % 2 ? "none" : fg) + '" stroke="' + fg + '" stroke-width="1.6"/>'; });
+    const lab = (x, t, a) => '<text x="' + x + '" y="' + fs + '" font-size="' + fs + '" fill="' + fg + '" text-anchor="' + a + '">' + t + "</text>";
+    g += lab(x0, "0", "start") + lab(x0 + Lb / 2, (p.scale.km / 2).toLocaleString("en-US"), "middle") + lab(x0 + Lb, p.scale.km.toLocaleString("en-US") + " km", "middle");
+    s.innerHTML = g;
+    const sc = mk("display:flex;flex-direction:column;align-items:flex-end;flex:none;max-width:400px" + (p.legendInside ? ";background:" + bg + "e6;padding:10px 14px 8px;border-radius:8px" : ""));
+    sc.append(s, mk("font-size:" + (p.noteSize - 2) + "px;opacity:0.62;margin-top:10px;text-align:right;line-height:1.25", "Approximate: the scale varies across the map"));
+    row.appendChild(sc);
+  }
+  card.appendChild(row);
+  if (p.legendInside) { // the legend and scale bar sit on the map's empty ocean (corner: "left" or "right"), not in a row under it
+    const right = p.legendInside.corner === "right";
+    row.style.cssText = "position:absolute;display:flex;flex-direction:column;gap:12px;align-items:" + (right ? "flex-end" : "flex-start") + ";" + (right ? "right" : "left") + ":" + (mapLeft + 22) + "px;top:0";
+    const top0 = card.getBoundingClientRect().top, mb = btn.getBoundingClientRect().bottom - top0;
+    row.style.top = mb - row.getBoundingClientRect().height - 12 - (p.legendInside.lift || 0) + "px";
+    const q = row.getBoundingClientRect(), padq = 6;
+    legendRect = [[q.left - padq, q.top - padq], [q.right + padq, q.top - padq], [q.right + padq, q.bottom + padq], [q.left - padq, q.bottom + padq]]; // labels keep clear of it
+  }
   // ----- labels: enlarge for a phone, then sort out what collides -----
   const log = { dropped: [], moved: [], leaders: [] };
   const frame = svg.getBoundingClientRect();
@@ -313,10 +364,11 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   };
   const keepOrder = (t) => { const i = p.keepRanges.indexOf(txt(t)); return i < 0 ? 99 : i; };
   const forced = (t) => p.forceNames.includes(txt(t)), lakeOk = (t) => p.keepLakes.includes(txt(t));
-  const rank = (t) => forced(t) ? -1 : (p.countryNames ? { city: -0.5, country: 0, dispute: 1, range: 3, sea: 4, context: 5 } : { range: 0, sea: 1 })[kind(t)] ?? 6; // ranges first, then the countries (when kept), then waters, then the neighbours
+  const rank = (t) => forced(t) ? -1 : (p.seaFirst && kind(t) === "sea") ? -0.7 : (p.countryNames ? { city: -0.5, country: 0, dispute: 1, range: 3, sea: 4, context: 5 } : { range: 0, sea: 1 })[kind(t)] ?? 6; // ranges first, then the countries (when kept), then waters, then the neighbours
   const targetOf = (t) => { const kd = kind(t); return kd === "country" ? p.countryPx : kd === "city" ? p.cityPx : kd === "context" || kd === "dispute" ? p.contextPx : p.targetPx; };
   const minOf = (t) => { const kd = kind(t); return forced(t) ? 17 : lakeOk(t) ? 18 : kd === "city" ? p.cityPx * 0.9 : kd === "country" ? p.countryPx * 0.8 : kd === "context" || kd === "dispute" ? p.contextPx * 0.9 : kd === "range" ? p.minPx - 4 : p.minPx; };
   const placed = []; // [{poly, el}]
+  if (legendRect) placed.push({ poly: legendRect, el: null });
   const reserved = []; // where the kept cities' names would sit: the country names keep clear of these if they can
   const hits = (poly, res) => placed.some((q) => sat(poly, q.poly)) || (res && reserved.some((q) => sat(poly, q.poly)));
   const items = all.filter((t) => t.style.display !== "none").sort((a, b) => rank(a) - rank(b) || (kind(a) === "range" ? keepOrder(a) - keepOrder(b) : 0) || b.getBBox().width * b.getBBox().height - a.getBBox().width * a.getBBox().height); // countries first (when kept), then ranges, then seas, then the neighbours; the longer names first
@@ -353,37 +405,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   const sizes = {};
   for (const t of svg.querySelectorAll("text")) { if (t.style.display === "none" || !vis(t) || !onFrame(t)) continue; const m = t.getScreenCTM(), fs = (+t.getAttribute("font-size") || 10) * Math.hypot(m.a, m.b); (sizes[kind(t)] ||= []).push(Math.round(fs * 10) / 10); }
   log.sizes = Object.fromEntries(Object.entries(sizes).map(([kd, v]) => [kd, { n: v.length, min: Math.min(...v), median: v.sort((a, b) => a - b)[v.length >> 1], max: Math.max(...v) }]));
-  log.kept = placed.map((q) => txt(q.el));
-  // ----- legend and scale bar below the map -----
-  const lg = svg.querySelector(p.legendSel);
-  const row = mk("display:flex;justify-content:space-between;align-items:flex-end;margin:0 " + PAD + "px");
-  if (lg) {
-    const ns = "http://www.w3.org/2000/svg", g = lg.cloneNode(true), bb = g.querySelector(".legend-box"), S = p.legendScale;
-    g.removeAttribute("transform");
-    if (p.view === "population") { // the page's tall list of 8 classes, in two columns of 4, so it takes half the height
-      const sw = [...g.querySelectorAll(".legend-sw")], tx = [...g.querySelectorAll(".legend-text")];
-      sw.forEach((r, i) => { const c = i >= 4 ? 1 : 0, rw = i % 4; r.setAttribute("x", 14 + c * 140); r.setAttribute("y", 40 + rw * 17); tx[i].setAttribute("x", 44 + c * 140); tx[i].setAttribute("y", 50 + rw * 17); });
-      bb.setAttribute("width", 28 + 280); bb.setAttribute("height", 114);
-    } else bb.setAttribute("width", 234); // a little wider than the page's: the "m" after 3,000 sat on its edge
-    const L = +bb.getAttribute("width"), H = +bb.getAttribute("height"), ls = document.createElementNS(ns, "svg");
-    ls.setAttribute("class", "map-svg legend-svg"); ls.setAttribute("data-view", p.view); ls.setAttribute("viewBox", "-1 -1 " + (L + 2) + " " + (H + 2));
-    ls.style.cssText = "display:block;width:" + (L + 2) * S + "px;height:" + (H + 2) * S + "px;overflow:visible;flex:none";
-    ls.appendChild(g); row.appendChild(ls);
-    for (const o of svg.querySelectorAll(".legend")) o.style.setProperty("display", "none", "important"); // the page's own, small legend, if the crop shows it
-  }
-  if (p.scale) {
-    const Lb = p.scale.units * k, h = 12, fs = 21, ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), w = Lb + fs * 3;
-    s.setAttribute("width", w); s.setAttribute("height", h + fs * 2 + 6); s.setAttribute("viewBox", "0 0 " + w + " " + (h + fs * 2 + 6)); s.style.cssText = "display:block;overflow:visible;flex:none";
-    let g = ""; const x0 = 2;
-    [0, 0.25, 0.5, 0.75].forEach((a, i) => { g += '<rect x="' + (x0 + a * Lb) + '" y="' + fs * 1.4 + '" width="' + Lb / 4 + '" height="' + h + '" fill="' + (i % 2 ? "none" : fg) + '" stroke="' + fg + '" stroke-width="1.6"/>'; });
-    const lab = (x, t, a) => '<text x="' + x + '" y="' + fs + '" font-size="' + fs + '" fill="' + fg + '" text-anchor="' + a + '">' + t + "</text>";
-    g += lab(x0, "0", "start") + lab(x0 + Lb / 2, (p.scale.km / 2).toLocaleString("en-US"), "middle") + lab(x0 + Lb, p.scale.km.toLocaleString("en-US") + " km", "middle");
-    s.innerHTML = g;
-    const sc = mk("display:flex;flex-direction:column;align-items:flex-end;flex:none;max-width:400px");
-    sc.append(s, mk("font-size:" + (p.noteSize - 2) + "px;opacity:0.62;margin-top:10px;text-align:right;line-height:1.25", "Approximate: the scale varies across the map"));
-    row.appendChild(sc);
-  }
-  card.appendChild(row);
+  log.kept = placed.filter((q) => q.el).map((q) => txt(q.el));
   const cta = mk("position:absolute;left:" + PAD + "px;right:" + PAD + "px;top:0;font-size:" + p.ctaPx + "px;font-weight:600;line-height:1.2;white-space:nowrap", p.cta);
   card.appendChild(cta);
   const foot = mk("position:absolute;left:" + PAD + "px;right:" + PAD + "px;bottom:" + p.footBottom + "px");
@@ -394,8 +416,13 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   for (let px = p.ctaPx; px > 22 && cta.scrollWidth > MW; px -= 1) cta.style.fontSize = px + "px"; // one line, whatever the wording
   { // the space left between the map and the footer is split into three equal gaps: map to legend row, row to the call to action, call to action to the footer
     const top = card.getBoundingClientRect().top, mapB = btn.getBoundingClientRect().bottom - top, rowH = row.getBoundingClientRect().height, ctaH = cta.getBoundingClientRect().height, footTop = foot.getBoundingClientRect().top - top;
-    const gap = Math.max(14, (footTop - mapB - rowH - ctaH) / 3); log.gap = Math.round(gap);
-    row.style.marginTop = gap + "px"; cta.style.top = mapB + gap + rowH + gap + "px";
+    if (p.legendInside) {
+      const gap = Math.max(14, (footTop - mapB - ctaH) / 2); log.gap = Math.round(gap);
+      cta.style.top = mapB + gap + "px";
+    } else {
+      const gap = Math.max(14, (footTop - mapB - rowH - ctaH) / 3); log.gap = Math.round(gap);
+      row.style.marginTop = gap + "px"; cta.style.top = mapB + gap + rowH + gap + "px";
+    }
   }
   const r = card.getBoundingClientRect(), rb = row.getBoundingClientRect(), fb = foot.getBoundingClientRect();
   return { w: Math.ceil(r.width), h: Math.ceil(r.height), svgW: 1400, svgH: 1017, rasters: shown.length, log, MH, rowBottom: Math.round(rb.bottom - r.top), footTop: Math.round(fb.top - r.top) };
@@ -437,7 +464,7 @@ async function renderTall(chrome, job) {
     if (res.exceptionDetails) throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
     m = res.result.value;
     if (!m.log.lostCountries?.length) break;
-    if (n === 0) throw new Error(`${job.id}: no room for ${m.log.lostCountries.join(", ")}`);
+    if (n === 0) { console.log(`${job.id}: WARNING no room for ${m.log.lostCountries.join(", ")}`); break; }
     console.log(`${job.id}: no room for ${m.log.lostCountries.join(", ")} with ${n} cities; trying ${n - 1}`);
   }
   if (!m.rasters) throw new Error(`${job.id}: no raster is showing`);

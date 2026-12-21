@@ -184,7 +184,7 @@ function jobs(only) {
   for (const [id, pc] of Object.entries(PIN_REGIONS)) for (const kind of ["terrain", "population"]) {
     const R = cfg[id], g = pageScale(R), r = MAP_REGIONS.find((x) => x.id === id), km = niceBar(g.scale / 6371, g.width * (pc.crop ? pc.crop[2] / g.width : 1));
     list.push({
-      id: `${id}-pinterest-${kind}`, rasterId: id, kind, file: `${kind === "population" ? "population-density" : "terrain"}-${id}-pinterest.png`, dark: THEME[kind] === "dark",
+      id: `${id}-pinterest-${kind}`, rasterId: id, kind, file: `pinterest/${kind}/${kind === "population" ? "population-density" : "terrain"}-${id}-pinterest.png`, dark: THEME[kind] === "dark",
       url: `file://${ROOT}/maps/${id}/index.html#${kind}`, svgSel: "svg.map-svg", rasterDir: path.join(RASTERS, id), expect: { width: g.width, height: g.height },
       title: `Map of ${regionName(r)}`, sub: kind === "population" ? "Population density" : "Terrain",
       scale: { km, units: (km * g.scale) / 6371 },
@@ -195,7 +195,7 @@ function jobs(only) {
     const R = cfg[id], g = pageScale(R), r = MAP_REGIONS.find((x) => x.id === id), km = niceBar(g.scale / 6371, g.width * (pc.crop ? pc.crop[2] / g.width : 1));
     const html = fs.readFileSync(path.join(ROOT, "maps", id, "index.html"), "utf8"), caps0 = [...new Set([...html.matchAll(/<text class="capname[^"]*"[^>]*>(.*?)<\/text>/g)].map((m) => m[1].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()))], pri = POLITICAL[id]?.capitals || [], caps = [...pri.filter((c) => caps0.includes(c)), ...caps0.filter((c) => !pri.includes(c))];
     list.push({
-      id: `${id}-pinterest-political`, rasterId: id, kind: "political", file: `political-${id}-pinterest.png`, dark: false,
+      id: `${id}-pinterest-political`, rasterId: id, kind: "political", file: `pinterest/political/political-${id}-pinterest.png`, dark: false,
       url: `file://${ROOT}/maps/${id}/index.html`, svgSel: "svg.map-svg", rasterDir: path.join(RASTERS, id), expect: { width: g.width, height: g.height },
       title: `Map of ${regionName(r)}`, sub: "Political map", scale: { km, units: (km * g.scale) / 6371 },
       pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], legendSel: ".no-legend", keepRanges: [], keepSeas: pc.keepSeas || [], countryNames: true, view: "political", forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: caps, cityPx: 19, citiesLast: true, legendScale: 1.4, maxMH: pc.political?.maxMH || (typeof pc.maxMH === "object" ? pc.maxMH.terrain : pc.maxMH), seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, nudge: pc.political?.nudge || {}, ...(pc.political?.relocate ? { relocate: pc.political.relocate } : {}), ...(pc.political?.cityReach ? { cityReach: pc.political.cityReach } : {}), leaders: CALLOUTS[id] || [], rename: { "København": "Copenhagen" }, ...(pc.political?.labelLeaders ? { labelLeaders: pc.political.labelLeaders, labelCodes: { LEBANON: "LBN" } } : {}), ...(pc.political?.ownLand ? { ownLand: true } : {}), ...(pc.political?.hide ? { hide: pc.political.hide } : {}), ...(CALLOUTS[id] ? {} : {}), ...(pc.political?.hideSmall ? { hideSmall: pc.political.hideSmall } : {}), ...(pc.political?.forceNames ? { forceNames: [...(pc.forceNames || []), ...pc.political.forceNames] } : {}), ...(pc.political?.countryReach ? { countryReach: pc.political.countryReach } : {}), ...(pc.political?.topCities ? { topCities: pc.political.topCities } : {}), debugFail: !!process.env.PIN_DEBUG, ...(pc.political?.promote || pc.promote ? { promote: { ...(pc.promote || {}), ...(pc.political?.promote || {}) } } : {}), ...(pc.disputeReach ? { disputeReach: pc.disputeReach } : {}), offLand: pc.offLand || [], cityAlt: true, countryPx: pc.countryPx || 22, contextPx: pc.contextPx || 18 },
@@ -206,7 +206,7 @@ function jobs(only) {
     const vb = html.slice(html.indexOf('id="map-density"')).match(/viewBox="0 0 (\d+) (\d+)"/), W = +vb[1], H = +vb[2];
     const sb = html.slice(html.indexOf('id="map-density"')).match(/class="scalebar"[^>]*>\s*<path d="M0 -4V0H([\d.]+)V-4[^>]*>.*?>([\d,]+) km</s), km = +sb[2].replace(/,/g, "");
     list.push({
-      id: `${slug}-pinterest`, rasterId: slug, kind: "population", file: `population-density-${slug}-pinterest.png`, dark: THEME.population === "dark",
+      id: `${slug}-pinterest`, rasterId: slug, kind: "population", file: `pinterest/countries/population-density-${slug}-pinterest.png`, dark: THEME.population === "dark",
       url: `file://${ROOT}/country/${slug}/details/index.html`, svgSel: "#map-density svg.map-svg", rasterDir: path.join(RASTERS, slug),
       title: `Map of ${countryName(slug)}`, sub: "Population density", scale: { km, units: +sb[1] },
       pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, W, H], legendSel: ".legend", keepRanges: [], keepSeas: pc.seas || [], countryNames: true, view: "population", forceNames: pc.forceNames || [], keepLakes: [], keepCities: pc.cities || [], legendScale: pc.legendScale || 1.4, maxMH: pc.maxMH, seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, nudge: pc.nudge || {}, ...(pc.compact ? { compact: pc.compact } : {}), ...(pc.cityAlt ? { cityAlt: true } : {}), ...(pc.promote ? { promote: pc.promote } : {}), offLand: pc.offLand || [], legendInside: pc.legendInside, countryPx: pc.countryPx || 22, contextPx: pc.contextPx || 18 },
@@ -651,6 +651,7 @@ async function renderTall(chrome, job) {
   await new Promise((r) => setTimeout(r, 1500));
   const shot = await chrome.send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: cw, height: ch, scale: 1 }, captureBeyondViewport: false, fromSurface: true });
   const file = path.join(OUT, job.file);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, Buffer.from(shot.data, "base64"));
   return { file, size: `${cw}x${ch}`, resize: [cw, ch] };
 }

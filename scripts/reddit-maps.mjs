@@ -39,7 +39,8 @@ const PIN_CROP = [322, 74, 808, 943];
 // Country names, the Kashmir label and the legend are always kept. A name that finds no room at a readable size is dropped.
 const PIN_REGIONS = {
   "central-asia": { crop: [175, 40, 1370, 1253],
-    keepRanges: ["Tian Shan", "Pamir", "Hindu Kush", "Altai", "Kopet Dag", "Karakum Desert", "Kyzylkum Desert"], keepSeas: ["Caspian Sea", "Aral Sea", "Lake Balkhash"] },
+    keepRanges: ["Tian Shan", "Pamir", "Hindu Kush", "Altai", "Kopet Dag", "Karakum Desert", "Kyzylkum Desert"], keepSeas: ["Caspian Sea", "Aral Sea", "Lake Balkhash"], forceNames: ["Aral Sea"], keepLakes: ["Aral Sea", "Lake Balkhash"],
+    cities: ["Kabul", "Tashkent", "Almaty", "Bishkek", "Dushanbe"] }, // cities: named on the population pin only, biggest first (the last ones go first if a country name would not fit)
 };
 const DETAIL_COUNTRIES = JSON.parse(fs.readFileSync(path.join(ROOT, "site.config.json"), "utf8")).detailPages;
 
@@ -121,7 +122,7 @@ function jobs(only) {
       url: `file://${ROOT}/maps/${id}/index.html#${kind}`, svgSel: "svg.map-svg", rasterDir: path.join(RASTERS, id), expect: { width: g.width, height: g.height },
       title: `Map of ${regionName(r)}`, sub: kind === "population" ? "Population density" : "Terrain",
       scale: { km, units: (km * g.scale) / 6371 },
-      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], keepRanges: pc.keepRanges || [], keepSeas: pc.keepSeas || [], countryNames: true, view: kind, legendScale: kind === "population" ? 1.4 : 1.5 },
+      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], keepRanges: pc.keepRanges || [], keepSeas: pc.keepSeas || [], countryNames: true, view: kind, forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: kind === "population" ? pc.cities || [] : [], legendScale: kind === "population" ? 1.4 : 1.5 },
     });
   }
   for (const slug of DETAIL_COUNTRIES) list.push({
@@ -292,9 +293,16 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   // A phone shows this pin about 0.4 times its size, so it keeps only what stays readable: the four main seas and the four biggest mountain ranges, each at
   // least p.minPx pixels tall. No country names, capitals, lakes or minor landforms, and so no dots or leader lines either. A name that finds no room is left out.
   // With p.countryNames the pin also keeps every country name (the region's own, the neighbours', the disputed-area label), enlarged to p.countryPx / p.contextPx.
-  const keepName = (t, kd) => (kd === "range" && p.keepRanges.includes(txt(t))) || (kd === "sea" && p.keepSeas.includes(txt(t))) || (p.countryNames && (kd === "country" || kd === "context" || kd === "dispute"));
+  const keepName = (t, kd) => (kd === "range" && p.keepRanges.includes(txt(t))) || (kd === "sea" && p.keepSeas.includes(txt(t))) || (kd === "city" && p.keepCities.includes(txt(t))) || (p.countryNames && (kd === "country" || kd === "context" || kd === "dispute"));
   for (const t of all) if (!keepName(t, kind(t)) && kind(t) !== "other") { t.style.display = "none"; log.removed = (log.removed || 0) + 1; }
-  for (const d of svg.querySelectorAll("circle.cap, circle.th-city, circle.c")) d.style.display = "none";
+  const dots = [...svg.querySelectorAll("circle.cap, circle.th-city, circle.c")];
+  for (const d of dots) d.style.display = "none";
+  const dotOf = new Map(); // a kept city's dot: the nearest one to its name
+  for (const t of all) if (kind(t) === "city" && t.style.display !== "none") {
+    const tx = +t.getAttribute("x"), ty = +t.getAttribute("y"); let best, bd = 1e9;
+    for (const d of dots) { const dd = Math.hypot(+d.getAttribute("cx") - tx, +d.getAttribute("cy") - ty); if (dd < bd) { bd = dd; best = d; } }
+    if (best) dotOf.set(t, best);
+  }
   for (const l of svg.querySelectorAll("line.leader")) l.style.display = "none";
 
   const landPaths = [...svg.querySelectorAll("path[data-code]")];
@@ -304,31 +312,43 @@ const COMPOSE_TALL = String.raw`(async (p) => {
     return false;
   };
   const keepOrder = (t) => { const i = p.keepRanges.indexOf(txt(t)); return i < 0 ? 99 : i; };
-  const rank = (t) => (p.countryNames ? { country: 0, dispute: 1, range: 2, sea: 3, context: 4 } : { range: 0, sea: 1 })[kind(t)] ?? 5; // ranges first, then the countries (when kept), then waters, then the neighbours
-  const targetOf = (t) => { const kd = kind(t); return kd === "country" ? p.countryPx : kd === "context" || kd === "dispute" ? p.contextPx : p.targetPx; };
-  const minOf = (t) => { const kd = kind(t); return kd === "country" ? p.countryPx * 0.8 : kd === "context" || kd === "dispute" ? p.contextPx * 0.9 : kd === "range" ? p.minPx - 4 : p.minPx; };
+  const forced = (t) => p.forceNames.includes(txt(t)), lakeOk = (t) => p.keepLakes.includes(txt(t));
+  const rank = (t) => forced(t) ? -1 : (p.countryNames ? { city: -0.5, country: 0, dispute: 1, range: 3, sea: 4, context: 5 } : { range: 0, sea: 1 })[kind(t)] ?? 6; // ranges first, then the countries (when kept), then waters, then the neighbours
+  const targetOf = (t) => { const kd = kind(t); return kd === "country" ? p.countryPx : kd === "city" ? p.cityPx : kd === "context" || kd === "dispute" ? p.contextPx : p.targetPx; };
+  const minOf = (t) => { const kd = kind(t); return forced(t) ? 17 : lakeOk(t) ? 18 : kd === "city" ? p.cityPx * 0.9 : kd === "country" ? p.countryPx * 0.8 : kd === "context" || kd === "dispute" ? p.contextPx * 0.9 : kd === "range" ? p.minPx - 4 : p.minPx; };
   const placed = []; // [{poly, el}]
-  const hits = (poly) => placed.some((q) => sat(poly, q.poly));
+  const reserved = []; // where the kept cities' names would sit: the country names keep clear of these if they can
+  const hits = (poly, res) => placed.some((q) => sat(poly, q.poly)) || (res && reserved.some((q) => sat(poly, q.poly)));
   const items = all.filter((t) => t.style.display !== "none").sort((a, b) => rank(a) - rank(b) || (kind(a) === "range" ? keepOrder(a) - keepOrder(b) : 0) || b.getBBox().width * b.getBBox().height - a.getBBox().width * a.getBBox().height); // countries first (when kept), then ranges, then seas, then the neighbours; the longer names first
   const ring = []; // offsets in pixels, nearest first: a label slides only as far as its kind may (reach)
   for (const r of [0, 8, 14, 20, 28, 36, 46, 58, 72, 90, 110, 130, 155]) for (let a = 0; a < (r ? 16 : 1); a++) { const th = (a * Math.PI) / 8 + 0.2; ring.push([Math.round(r * Math.cos(th)), Math.round(r * 0.75 * Math.sin(th)), r]); }
-  const reach = (kd) => ({ country: 60, dispute: 36, context: 46, sea: 90 })[kd] ?? 155;
+  const reach = (kd) => ({ country: 90, dispute: 36, context: 46, sea: 90, city: 40 })[kd] ?? 155;
+  for (const t of items) if (kind(t) === "city") { scaleAbout(t, 1, "anchor"); setPlace(t, Math.max(1, p.cityPx / fsOf(t)), 0, 0); reserved.push({ poly: corners(t, 4), el: t }); t.setAttribute("transform", t.dataset.base); if (!t.dataset.base) t.removeAttribute("transform"); }
   for (const t of items) {
     const kd = kind(t);
     if (kd === "other") continue;
-    scaleAbout(t, 1, "center");
+    if (lakeOk(t)) t.classList.add("out"); // the page's halo for a name over land
+    const mine = reserved.findIndex((q) => q.el === t); if (mine >= 0) reserved.splice(mine, 1);
+    scaleAbout(t, 1, kd === "city" ? "anchor" : "center");
     let ok = false;
+    for (const res of kd === "country" || kd === "dispute" ? [true, false] : [true]) {
     for (const kk of [...new Set([targetOf(t), minOf(t)].map((v) => Math.max(1, v / fsOf(t))))]) { // the target size, then the smallest allowed; never smaller than the page's own
-      for (const [dx, dy, rr] of ring) {
+      for (const [dx0, dy, rr] of ring) {
         if (rr > reach(kd)) break;
+        for (const flip of kd === "city" ? [0, 1] : [0]) { // a city's name goes right of its dot, or left of it
+        const dx = dx0 - (flip ? t.getBBox().width * kk + 10 : 0);
         setPlace(t, kk, dx, dy);
         const poly = corners(t, 4);
-        if (!inside(poly) || hits(poly) || (kd === "sea" && onLand(t))) continue;
-        placed.push({ poly, el: t }); ok = true; if (dx || dy) log.moved.push(txt(t)); break;
+        if (!inside(poly) || hits(poly, res) || (kd === "sea" && !lakeOk(t) && onLand(t))) continue;
+        placed.push({ poly, el: t }); ok = true; const dot = dotOf.get(t); if (dot) { dot.style.display = ""; dot.setAttribute("r", 4.6 / k); dot.style.setProperty("fill", fg, "important"); dot.style.setProperty("stroke", bg, "important"); dot.style.setProperty("stroke-width", 1.8 / k + "px", "important"); } if (dx || dy) log.moved.push(txt(t)); break;
+        }
+        if (ok) break;
       }
       if (ok) break;
     }
-    if (!ok) { t.style.display = "none"; log.dropped.push(txt(t)); }
+    if (ok) break;
+    }
+    if (!ok) { t.style.display = "none"; log.dropped.push(txt(t)); if (kd === "country" || kd === "dispute") (log.lostCountries ||= []).push(txt(t)); }
   }
   const sizes = {};
   for (const t of svg.querySelectorAll("text")) { if (t.style.display === "none" || !vis(t) || !onFrame(t)) continue; const m = t.getScreenCTM(), fs = (+t.getAttribute("font-size") || 10) * Math.hypot(m.a, m.b); (sizes[kind(t)] ||= []).push(Math.round(fs * 10) / 10); }
@@ -336,13 +356,20 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   log.kept = placed.map((q) => txt(q.el));
   // ----- legend and scale bar below the map -----
   const lg = svg.querySelector(p.legendSel);
-  const row = mk("display:flex;justify-content:space-between;align-items:flex-end;margin:" + p.gap + "px " + PAD + "px 0");
+  const row = mk("display:flex;justify-content:space-between;align-items:flex-end;margin:0 " + PAD + "px");
   if (lg) {
-    const bb = lg.querySelector(".legend-box"), L = p.view === "terrain" ? 234 : +bb.getAttribute("width"), H = +bb.getAttribute("height"), S = p.legendScale, ns = "http://www.w3.org/2000/svg", ls = document.createElementNS(ns, "svg");
+    const ns = "http://www.w3.org/2000/svg", g = lg.cloneNode(true), bb = g.querySelector(".legend-box"), S = p.legendScale;
+    g.removeAttribute("transform");
+    if (p.view === "population") { // the page's tall list of 8 classes, in two columns of 4, so it takes half the height
+      const sw = [...g.querySelectorAll(".legend-sw")], tx = [...g.querySelectorAll(".legend-text")];
+      sw.forEach((r, i) => { const c = i >= 4 ? 1 : 0, rw = i % 4; r.setAttribute("x", 14 + c * 140); r.setAttribute("y", 40 + rw * 17); tx[i].setAttribute("x", 44 + c * 140); tx[i].setAttribute("y", 50 + rw * 17); });
+      bb.setAttribute("width", 28 + 280); bb.setAttribute("height", 114);
+    } else bb.setAttribute("width", 234); // a little wider than the page's: the "m" after 3,000 sat on its edge
+    const L = +bb.getAttribute("width"), H = +bb.getAttribute("height"), ls = document.createElementNS(ns, "svg");
     ls.setAttribute("class", "map-svg legend-svg"); ls.setAttribute("data-view", p.view); ls.setAttribute("viewBox", "-1 -1 " + (L + 2) + " " + (H + 2));
     ls.style.cssText = "display:block;width:" + (L + 2) * S + "px;height:" + (H + 2) * S + "px;overflow:visible;flex:none";
-    const g = lg.cloneNode(true); g.removeAttribute("transform"); g.querySelector(".legend-box").setAttribute("width", L); ls.appendChild(g); row.appendChild(ls);
-    for (const o of svg.querySelectorAll(".legend")) o.style.setProperty("display", "none", "important"); // the page's own, small legend, if the crop shows it // the box is a little wider than the page's: the "m" after 3,000 sat on its edge
+    ls.appendChild(g); row.appendChild(ls);
+    for (const o of svg.querySelectorAll(".legend")) o.style.setProperty("display", "none", "important"); // the page's own, small legend, if the crop shows it
   }
   if (p.scale) {
     const Lb = p.scale.units * k, h = 12, fs = 21, ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), w = Lb + fs * 3;
@@ -351,16 +378,25 @@ const COMPOSE_TALL = String.raw`(async (p) => {
     [0, 0.25, 0.5, 0.75].forEach((a, i) => { g += '<rect x="' + (x0 + a * Lb) + '" y="' + fs * 1.4 + '" width="' + Lb / 4 + '" height="' + h + '" fill="' + (i % 2 ? "none" : fg) + '" stroke="' + fg + '" stroke-width="1.6"/>'; });
     const lab = (x, t, a) => '<text x="' + x + '" y="' + fs + '" font-size="' + fs + '" fill="' + fg + '" text-anchor="' + a + '">' + t + "</text>";
     g += lab(x0, "0", "start") + lab(x0 + Lb / 2, (p.scale.km / 2).toLocaleString("en-US"), "middle") + lab(x0 + Lb, p.scale.km.toLocaleString("en-US") + " km", "middle");
-    s.innerHTML = g; row.appendChild(s);
+    s.innerHTML = g;
+    const sc = mk("display:flex;flex-direction:column;align-items:flex-end;flex:none;max-width:400px");
+    sc.append(s, mk("font-size:" + (p.noteSize - 2) + "px;opacity:0.62;margin-top:10px;text-align:right;line-height:1.25", "Approximate: the scale varies across the map"));
+    row.appendChild(sc);
   }
   card.appendChild(row);
+  const cta = mk("position:absolute;left:" + PAD + "px;right:" + PAD + "px;top:0;font-size:" + p.ctaPx + "px;font-weight:600;line-height:1.2;white-space:nowrap", p.cta);
+  card.appendChild(cta);
   const foot = mk("position:absolute;left:" + PAD + "px;right:" + PAD + "px;bottom:" + p.footBottom + "px");
   const [site, ...rest] = p.credit.split(" · ");
-  if (p.scale) foot.append(mk("font-size:" + p.noteSize + "px;opacity:0.62;margin-bottom:10px", "Approximate: the scale varies across the map"));
   foot.append(mk("font-size:" + p.sitePx + "px;font-weight:700;line-height:1.15", site), mk("font-size:" + p.creditSize + "px;opacity:0.78;white-space:nowrap;margin-top:4px", rest.join(" · ")));
   card.appendChild(foot);
   await new Promise((r) => setTimeout(r, 900));
-  { const free = foot.getBoundingClientRect().top - row.getBoundingClientRect().bottom - 2 * p.gap; if (free > 0) row.style.marginTop = p.gap + free * 0.45 + "px"; } // the free space between the legend row and the footer: a share goes above the row
+  for (let px = p.ctaPx; px > 22 && cta.scrollWidth > MW; px -= 1) cta.style.fontSize = px + "px"; // one line, whatever the wording
+  { // the space left between the map and the footer is split into three equal gaps: map to legend row, row to the call to action, call to action to the footer
+    const top = card.getBoundingClientRect().top, mapB = btn.getBoundingClientRect().bottom - top, rowH = row.getBoundingClientRect().height, ctaH = cta.getBoundingClientRect().height, footTop = foot.getBoundingClientRect().top - top;
+    const gap = Math.max(14, (footTop - mapB - rowH - ctaH) / 3); log.gap = Math.round(gap);
+    row.style.marginTop = gap + "px"; cta.style.top = mapB + gap + rowH + gap + "px";
+  }
   const r = card.getBoundingClientRect(), rb = row.getBoundingClientRect(), fb = foot.getBoundingClientRect();
   return { w: Math.ceil(r.width), h: Math.ceil(r.height), svgW: 1400, svgH: 1017, rasters: shown.length, log, MH, rowBottom: Math.round(rb.bottom - r.top), footTop: Math.round(fb.top - r.top) };
 })`;
@@ -388,15 +424,22 @@ async function render(chrome, job) {
   return { file, size: `${Math.round(m.w * k)}x${Math.round(m.h * k)}` };
 }
 
-const PIN = { top: 40, gap: 22, minPx: 22, targetPx: 24, legendScale: 1.5, footBottom: 34, creditSize: 26, noteSize: 22, titlePx: 88, subPx: 40, sitePx: 38, countryNames: false, countryPx: 26, contextPx: 21,
+const PIN = { top: 40, gap: 22, minPx: 22, targetPx: 24, legendScale: 1.5, footBottom: 34, creditSize: 26, noteSize: 22, titlePx: 88, subPx: 40, sitePx: 38, countryNames: false, countryPx: 26, contextPx: 21, cityPx: 22, ctaPx: 31, cta: "Population, terrain and political maps of every region", keepCities: [], forceNames: [], keepLakes: [],
   keepRanges: ["Alps", "Scandinavian Mountains", "Carpathians", "Pyrenees"], keepSeas: ["Mediterranean Sea", "North Sea", "Norwegian Sea", "Baltic Sea", "Barents Sea", "Black Sea"] };
 // The tall pin: composed at exactly canvas size, photographed at twice that and scaled down to canvas size (sharper text than drawing at 1x).
 async function renderTall(chrome, job) {
   const [cw, ch] = job.pinterest.canvas;
   const params = { view: "terrain", ...PIN, ...job.pinterest, legendSel: `.th-${job.pinterest.view || "terrain"} .legend`, dark: job.dark, svgSel: job.svgSel, title: job.title, sub: job.sub, credit: CREDIT[job.kind], scale: job.scale, rasterRoot: undefined, rasterDir: job.rasterDir };
-  const res = await chrome.send("Runtime.evaluate", { expression: `${COMPOSE_TALL}(${JSON.stringify(params)})`, awaitPromise: true, returnByValue: true });
-  if (res.exceptionDetails) throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
-  const m = res.result.value;
+  let m;
+  for (let n = params.keepCities.length; ; n--) { // a country name always stays: if one finds no room, the pin is composed again with the smallest of the named cities left out
+    if (n < params.keepCities.length) { await chrome.send("Page.navigate", { url: "about:blank" }); const loaded = chrome.once("Page.loadEventFired"); await chrome.send("Page.navigate", { url: job.url }); await loaded; await new Promise((r) => setTimeout(r, 500)); }
+    const res = await chrome.send("Runtime.evaluate", { expression: `${COMPOSE_TALL}(${JSON.stringify({ ...params, keepCities: params.keepCities.slice(0, n) })})`, awaitPromise: true, returnByValue: true });
+    if (res.exceptionDetails) throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
+    m = res.result.value;
+    if (!m.log.lostCountries?.length) break;
+    if (n === 0) throw new Error(`${job.id}: no room for ${m.log.lostCountries.join(", ")}`);
+    console.log(`${job.id}: no room for ${m.log.lostCountries.join(", ")} with ${n} cities; trying ${n - 1}`);
+  }
   if (!m.rasters) throw new Error(`${job.id}: no raster is showing`);
   if (process.env.PIN_DEBUG) console.log(JSON.stringify(m));
   await chrome.send("Emulation.setDeviceMetricsOverride", { width: cw, height: ch, deviceScaleFactor: 2, mobile: false });

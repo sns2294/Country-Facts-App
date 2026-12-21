@@ -77,12 +77,12 @@ Object.assign(PIN_REGIONS, {
     cities: ["Tokyo", "Shanghai", "Beijing", "Seoul", "Guangzhou", "Osaka", "Chongqing", "Taipei"] },
 });
 Object.assign(PIN_REGIONS, {
-  "southeast-asia": { crop: [0, 0, 1650, 1366], forceNames: ["South China Sea"], disputeReach: 90, promote: { "BRUNEI": "country", "SINGAPORE": "country", "TIMOR-LESTE": "country", "PARACEL IS. (DISPUTED)": "dispute", "SPRATLY IS. (DISPUTED)": "dispute", "SCARBOROUGH SHOAL (DISPUTED)": "dispute" }, maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, seaMinPx: 15,
+  "southeast-asia": { crop: [0, 0, 1650, 1366], nudge: { "PHILIPPINES": [0, -75], "SPRATLY IS. (DISPUTED)": [-154, 98] }, forceNames: ["South China Sea"], disputeReach: 90, promote: { "BRUNEI": "country", "SINGAPORE": "country", "TIMOR-LESTE": "country", "PARACEL IS. (DISPUTED)": "dispute", "SPRATLY IS. (DISPUTED)": "dispute", "SCARBOROUGH SHOAL (DISPUTED)": "dispute" }, maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, seaMinPx: 15,
     keepRanges: ["Annamite Range", "Barisan Mountains", "Bornean Highlands", "New Guinea Highlands", "Shan Plateau", "Arakan Yoma", "Central Plain", "Mekong Delta", "Khorat Plateau", "Cordillera Central"],
     keepSeas: ["South China Sea", "Andaman Sea", "Java Sea", "Philippine Sea", "Gulf of Thailand", "Celebes Sea", "Banda Sea", "Indian Ocean", "Pacific Ocean", "Sulu Sea"],
-    cities: ["Jakarta", "Manila", "Bangkok", "Ho Chi Minh City", "Hanoi", "Yangon"] },
-  "oceania": { crop: [0, 200, 1230, 860], promote: { "NEW ZEALAND": "country", "FIJI": "country", "SOLOMON ISLANDS": "country", "VANUATU": "country", "TONGA": "country", "SAMOA": "country", "MATTHEW AND HUNTER IS. (DISPUTED)": "dispute" }, maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, compact: 44, legendScale: { terrain: 1.9, population: 1.55 },
-    keepRanges: ["Great Dividing Range", "Great Sandy Desert", "Simpson Desert", "Great Victoria Desert", "Southern Alps", "New Guinea Highlands", "Gibson Desert", "Kimberley", "Cape York Peninsula"],
+    cityAlt: true, cities: ["Manila", "Ho Chi Minh City", "Jakarta", "Bangkok", "Hanoi", "Yangon"] },
+  "oceania": { crop: [40, 300, 1010, 740], forceNames: ["Great Dividing Range"], promote: { "NEW ZEALAND": "country", "FIJI": "country", "SOLOMON ISLANDS": "country", "VANUATU": "country", "TONGA": "country", "SAMOA": "country"}, maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, legendScale: { terrain: 1.9, population: 1.55 },
+    keepRanges: ["Great Dividing Range", "Great Sandy Desert", "Simpson Desert", "Great Victoria Desert", "Southern Alps", "Gibson Desert", "Kimberley", "Cape York Peninsula"],
     keepSeas: ["South Pacific Ocean", "North Pacific Ocean", "Coral Sea", "Tasman Sea", "Indian Ocean", "Timor Sea", "Arafura Sea", "Great Australian Bight"],
     cities: ["Sydney", "Melbourne", "Auckland", "Perth", "Brisbane"] },
 });

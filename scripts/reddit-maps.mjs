@@ -86,6 +86,13 @@ Object.assign(PIN_REGIONS, {
     keepSeas: ["South Pacific Ocean", "North Pacific Ocean", "Coral Sea", "Tasman Sea", "Indian Ocean", "Timor Sea", "Arafura Sea", "Great Australian Bight"],
     cities: ["Sydney", "Melbourne", "Auckland", "Perth", "Brisbane"] },
 });
+Object.assign(PIN_REGIONS, {
+  "central-america-caribbean": { crop: [0, 470, 1130, 860], maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, seaMinPx: 15, cityAlt: true,
+    promote: { BAHAMAS: "country", JAMAICA: "country", "EL SALVADOR": "country" }, compact: 60, legendScale: { terrain: 1.9, population: 1.55 },
+    keepRanges: ["Sierra Madre de Chiapas", "Guatemalan Highlands", "Cordillera Central", "Sierra Maestra", "Mosquito Coast", "Yucatán Peninsula"],
+    keepSeas: ["Caribbean Sea", "Gulf of Mexico", "Pacific Ocean", "Atlantic Ocean", "Bay of Campeche", "Gulf of Honduras"], keepLakes: ["Lake Nicaragua"],
+    cities: ["Havana", "Guatemala City", "Panama City", "Santo Domingo", "Managua", "San José", "Port-au-Prince", "Kingston"] },
+});
 const DETAIL_COUNTRIES = JSON.parse(fs.readFileSync(path.join(ROOT, "site.config.json"), "utf8")).detailPages;
 
 // Which theme reads better at a glance, per kind of image.

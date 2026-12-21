@@ -47,7 +47,7 @@ Object.assign(PIN_REGIONS, {
     keepRanges: ["Rocky Mountains", "Appalachians", "Sierra Madre Occidental", "Alaska Range", "Canadian Shield", "Great Plains", "Sierra Nevada", "Cascade Range", "Brooks Range", "Mackenzie Mountains"],
     keepSeas: ["Pacific Ocean", "Gulf of Mexico", "Hudson Bay", "Caribbean Sea", "Arctic Ocean", "Great Bear Lake", "Great Slave Lake", "Lake Superior", "Lake Winnipeg"],
     keepLakes: ["Great Bear Lake", "Great Slave Lake", "Lake Superior", "Lake Winnipeg"], cities: ["Mexico City", "New York", "Los Angeles", "Chicago", "Toronto", "Houston"] },
-  "europe": { crop: [300, 74, 830, 886], maxMH: { terrain: 930, population: 880 }, countryPx: 22, contextPx: 18, seaFirst: true,
+  "europe": { crop: [300, 74, 830, 886], maxMH: { terrain: 930, population: 880 }, countryPx: 22, contextPx: 18, seaFirst: true, seaMinPx: 16, forceNames: ["BELGIUM"],
     keepRanges: ["Alps", "Scandinavian Mountains", "Pyrenees", "Carpathians", "Caucasus", "Ural Mountains", "Apennines", "Scottish Highlands"],
     keepSeas: ["Mediterranean Sea", "North Sea", "Norwegian Sea", "Baltic Sea", "Black Sea", "Barents Sea", "Atlantic Ocean"],
     cities: ["Moscow", "London", "Paris", "Madrid", "Berlin", "Rome", "Kyiv"] },
@@ -127,7 +127,7 @@ function jobs(only) {
       url: `file://${ROOT}/maps/${id}/index.html#${kind}`, svgSel: "svg.map-svg", rasterDir: path.join(RASTERS, id), expect: { width: g.width, height: g.height },
       title: `Map of ${regionName(r)}`, sub: kind === "population" ? "Population density" : "Terrain",
       scale: { km, units: (km * g.scale) / 6371 },
-      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], keepRanges: pc.keepRanges || [], keepSeas: pc.keepSeas || [], countryNames: true, view: kind, forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: kind === "population" ? pc.cities || [] : [], legendScale: (typeof pc.legendScale === "object" ? pc.legendScale[kind] : pc.legendScale) || (kind === "population" ? 1.4 : 1.5), maxMH: typeof pc.maxMH === "object" ? pc.maxMH[kind] : pc.maxMH, seaFirst: !!pc.seaFirst, legendInside: pc.legendInside, ...(pc.countryPx ? { countryPx: pc.countryPx, contextPx: pc.contextPx } : {}) },
+      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], keepRanges: pc.keepRanges || [], keepSeas: pc.keepSeas || [], countryNames: true, view: kind, forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: kind === "population" ? pc.cities || [] : [], legendScale: (typeof pc.legendScale === "object" ? pc.legendScale[kind] : pc.legendScale) || (kind === "population" ? 1.4 : 1.5), maxMH: typeof pc.maxMH === "object" ? pc.maxMH[kind] : pc.maxMH, seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, legendInside: pc.legendInside, ...(pc.countryPx ? { countryPx: pc.countryPx, contextPx: pc.contextPx } : {}) },
     });
   }
   for (const slug of DETAIL_COUNTRIES) list.push({
@@ -307,7 +307,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
     g += lab(x0, "0", "start") + lab(x0 + Lb / 2, (p.scale.km / 2).toLocaleString("en-US"), "middle") + lab(x0 + Lb, p.scale.km.toLocaleString("en-US") + " km", "middle");
     s.innerHTML = g;
     const sc = mk("display:flex;flex-direction:column;align-items:flex-end;flex:none;max-width:400px" + (p.legendInside ? ";background:" + bg + "e6;padding:10px 14px 8px;border-radius:8px" : ""));
-    sc.append(s, mk("font-size:" + (p.noteSize - 2) + "px;opacity:0.62;margin-top:10px;text-align:right;line-height:1.25", "Approximate: the scale varies across the map"));
+    sc.append(s, mk("font-size:" + (p.noteSize - 2) + "px;opacity:0.62;margin-top:10px;text-align:right;white-space:nowrap", "Scale is approximate"));
     row.appendChild(sc);
   }
   card.appendChild(row);
@@ -327,7 +327,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   const txt = (el) => el.textContent.replace(/\s+/g, " ").trim();
   const corners = (el, pad) => { const b = el.getBBox(), m = el.getScreenCTM(); return [[b.x - pad, b.y - pad], [b.x + b.width + pad, b.y - pad], [b.x + b.width + pad, b.y + b.height + pad], [b.x - pad, b.y + b.height + pad]].map(([x, y]) => { const q = new DOMPoint(x, y).matrixTransform(m); return [q.x, q.y]; }); };
   const sat = (A, B) => { for (const poly of [A, B]) for (let i = 0; i < 4; i++) { const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % 4], nx = y1 - y2, ny = x2 - x1; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const [x, y] of A) { const d = x * nx + y * ny; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const [x, y] of B) { const d = x * nx + y * ny; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return false; } return true; };
-  const inside = (poly) => poly.every(([x, y]) => x >= frame.left + 8 && x <= frame.right - 8 && y >= frame.top + 8 && y <= frame.bottom - 8);
+  const inside = (poly) => poly.every(([x, y]) => x >= frame.left + 11 && x <= frame.right - 11 && y >= frame.top + 11 && y <= frame.bottom - 11);
   const scaleAbout = (el, K, mode) => {
     const b = el.getBBox(); let ox = b.x + b.width / 2, oy = b.y + b.height / 2;
     if (mode === "anchor") { const t = el.querySelector("tspan") || el; ox = +(t.getAttribute("x") ?? el.getAttribute("x") ?? 0); oy = +(t.getAttribute("y") ?? el.getAttribute("y") ?? 0); }
@@ -356,17 +356,17 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   }
   for (const l of svg.querySelectorAll("line.leader")) l.style.display = "none";
 
-  const landPaths = [...svg.querySelectorAll("path[data-code]")];
+  const landPaths = [...svg.querySelectorAll("path[data-code], g.land path")]; // every country shape, the neighbours (drawn over a label in the population view) too
   const onLand = (t) => { // does a sea name's baseline run across land?
-    const b = t.getBBox(), m = t.getCTM(), y = b.y + b.height * 0.6;
-    for (let i = 0; i <= 18; i++) { const q = new DOMPoint(b.x + (b.width * i) / 18, y).matrixTransform(m); if (landPaths.some((c) => c.isPointInFill(q.matrixTransform(c.getCTM().inverse())))) return true; }
+    const b = t.getBBox(), m = t.getCTM();
+    for (const f of [0.3, 0.7]) for (let i = 0; i <= 40; i++) { const q = new DOMPoint(b.x + (b.width * i) / 40, b.y + b.height * f).matrixTransform(m); if (landPaths.some((c) => c.isPointInFill(q.matrixTransform(c.getCTM().inverse())))) return true; }
     return false;
   };
   const keepOrder = (t) => { const i = p.keepRanges.indexOf(txt(t)); return i < 0 ? 99 : i; };
   const forced = (t) => p.forceNames.includes(txt(t)), lakeOk = (t) => p.keepLakes.includes(txt(t));
   const rank = (t) => forced(t) ? -1 : (p.seaFirst && kind(t) === "sea") ? -0.7 : (p.countryNames ? { city: -0.5, country: 0, dispute: 1, range: 3, sea: 4, context: 5 } : { range: 0, sea: 1 })[kind(t)] ?? 6; // ranges first, then the countries (when kept), then waters, then the neighbours
   const targetOf = (t) => { const kd = kind(t); return kd === "country" ? p.countryPx : kd === "city" ? p.cityPx : kd === "context" || kd === "dispute" ? p.contextPx : p.targetPx; };
-  const minOf = (t) => { const kd = kind(t); return forced(t) ? 17 : lakeOk(t) ? 18 : kd === "city" ? p.cityPx * 0.9 : kd === "country" ? p.countryPx * 0.8 : kd === "context" || kd === "dispute" ? p.contextPx * 0.9 : kd === "range" ? p.minPx - 4 : p.minPx; };
+  const minOf = (t) => { const kd = kind(t); return forced(t) ? 17 : (kd === "sea" && p.seaMinPx) ? p.seaMinPx : lakeOk(t) ? 18 : kd === "city" ? p.cityPx * 0.9 : kd === "country" ? p.countryPx * 0.8 : kd === "context" || kd === "dispute" ? p.contextPx * 0.9 : kd === "range" ? p.minPx - 4 : p.minPx; };
   const placed = []; // [{poly, el}]
   if (legendRect) placed.push({ poly: legendRect, el: null });
   const reserved = []; // where the kept cities' names would sit: the country names keep clear of these if they can
@@ -374,7 +374,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   const items = all.filter((t) => t.style.display !== "none").sort((a, b) => rank(a) - rank(b) || (kind(a) === "range" ? keepOrder(a) - keepOrder(b) : 0) || b.getBBox().width * b.getBBox().height - a.getBBox().width * a.getBBox().height); // countries first (when kept), then ranges, then seas, then the neighbours; the longer names first
   const ring = []; // offsets in pixels, nearest first: a label slides only as far as its kind may (reach)
   for (const r of [0, 8, 14, 20, 28, 36, 46, 58, 72, 90, 110, 130, 155]) for (let a = 0; a < (r ? 16 : 1); a++) { const th = (a * Math.PI) / 8 + 0.2; ring.push([Math.round(r * Math.cos(th)), Math.round(r * 0.75 * Math.sin(th)), r]); }
-  const reach = (kd) => ({ country: 90, dispute: 36, context: 46, sea: 90, city: 40 })[kd] ?? 155;
+  const reach = (kd) => ({ country: 90, dispute: 36, context: 46, sea: 130, city: 40 })[kd] ?? 155;
   for (const t of items) if (kind(t) === "city") { scaleAbout(t, 1, "anchor"); setPlace(t, Math.max(1, p.cityPx / fsOf(t)), 0, 0); reserved.push({ poly: corners(t, 4), el: t }); t.setAttribute("transform", t.dataset.base); if (!t.dataset.base) t.removeAttribute("transform"); }
   for (const t of items) {
     const kd = kind(t);

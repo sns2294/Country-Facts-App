@@ -76,6 +76,16 @@ Object.assign(PIN_REGIONS, {
     keepSeas: ["Sea of Japan (East Sea)", "East China Sea", "Yellow Sea", "South China Sea", "Philippine Sea", "Pacific Ocean", "Sea of Okhotsk", "Lake Baikal"], keepLakes: ["Lake Baikal"],
     cities: ["Tokyo", "Shanghai", "Beijing", "Seoul", "Guangzhou", "Osaka", "Chongqing", "Taipei"] },
 });
+Object.assign(PIN_REGIONS, {
+  "southeast-asia": { crop: [0, 0, 1650, 1366], forceNames: ["South China Sea"], disputeReach: 90, promote: { "BRUNEI": "country", "SINGAPORE": "country", "TIMOR-LESTE": "country", "PARACEL IS. (DISPUTED)": "dispute", "SPRATLY IS. (DISPUTED)": "dispute", "SCARBOROUGH SHOAL (DISPUTED)": "dispute" }, maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, seaMinPx: 15,
+    keepRanges: ["Annamite Range", "Barisan Mountains", "Bornean Highlands", "New Guinea Highlands", "Shan Plateau", "Arakan Yoma", "Central Plain", "Mekong Delta", "Khorat Plateau", "Cordillera Central"],
+    keepSeas: ["South China Sea", "Andaman Sea", "Java Sea", "Philippine Sea", "Gulf of Thailand", "Celebes Sea", "Banda Sea", "Indian Ocean", "Pacific Ocean", "Sulu Sea"],
+    cities: ["Jakarta", "Manila", "Bangkok", "Ho Chi Minh City", "Hanoi", "Yangon"] },
+  "oceania": { crop: [0, 200, 1230, 860], promote: { "NEW ZEALAND": "country", "FIJI": "country", "SOLOMON ISLANDS": "country", "VANUATU": "country", "TONGA": "country", "SAMOA": "country", "MATTHEW AND HUNTER IS. (DISPUTED)": "dispute" }, maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, compact: 44, legendScale: { terrain: 1.9, population: 1.55 },
+    keepRanges: ["Great Dividing Range", "Great Sandy Desert", "Simpson Desert", "Great Victoria Desert", "Southern Alps", "New Guinea Highlands", "Gibson Desert", "Kimberley", "Cape York Peninsula"],
+    keepSeas: ["South Pacific Ocean", "North Pacific Ocean", "Coral Sea", "Tasman Sea", "Indian Ocean", "Timor Sea", "Arafura Sea", "Great Australian Bight"],
+    cities: ["Sydney", "Melbourne", "Auckland", "Perth", "Brisbane"] },
+});
 const DETAIL_COUNTRIES = JSON.parse(fs.readFileSync(path.join(ROOT, "site.config.json"), "utf8")).detailPages;
 
 // Which theme reads better at a glance, per kind of image.
@@ -147,7 +157,7 @@ function jobs(only) {
       url: `file://${ROOT}/maps/${id}/index.html#${kind}`, svgSel: "svg.map-svg", rasterDir: path.join(RASTERS, id), expect: { width: g.width, height: g.height },
       title: `Map of ${regionName(r)}`, sub: kind === "population" ? "Population density" : "Terrain",
       scale: { km, units: (km * g.scale) / 6371 },
-      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], keepRanges: pc.keepRanges || [], keepSeas: pc.keepSeas || [], countryNames: true, view: kind, forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: kind === "population" ? pc.cities || [] : [], legendScale: (typeof pc.legendScale === "object" ? pc.legendScale[kind] : pc.legendScale) || (kind === "population" ? 1.4 : 1.5), maxMH: typeof pc.maxMH === "object" ? pc.maxMH[kind] : pc.maxMH, seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, nudge: pc.nudge || {}, ...(pc.ctaPx ? { ctaPx: pc.ctaPx } : {}), ...(pc.compact ? { compact: pc.compact } : {}), ...(pc.cityAlt ? { cityAlt: true } : {}), offLand: pc.offLand || [], legendInside: pc.legendInside, ...(pc.countryPx ? { countryPx: pc.countryPx, contextPx: pc.contextPx } : {}) },
+      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], keepRanges: pc.keepRanges || [], keepSeas: pc.keepSeas || [], countryNames: true, view: kind, forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: kind === "population" ? pc.cities || [] : [], legendScale: (typeof pc.legendScale === "object" ? pc.legendScale[kind] : pc.legendScale) || (kind === "population" ? 1.4 : 1.5), maxMH: typeof pc.maxMH === "object" ? pc.maxMH[kind] : pc.maxMH, seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, nudge: pc.nudge || {}, ...(pc.ctaPx ? { ctaPx: pc.ctaPx } : {}), ...(pc.compact ? { compact: pc.compact } : {}), ...(pc.cityAlt ? { cityAlt: true } : {}), ...(pc.promote ? { promote: pc.promote } : {}), ...(pc.disputeReach ? { disputeReach: pc.disputeReach } : {}), offLand: pc.offLand || [], legendInside: pc.legendInside, ...(pc.countryPx ? { countryPx: pc.countryPx, contextPx: pc.contextPx } : {}) },
     });
   }
   for (const slug of DETAIL_COUNTRIES) list.push({
@@ -347,6 +357,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   const txt = (el) => el.textContent.replace(/\s+/g, " ").trim();
   const corners = (el, pad) => { const b = el.getBBox(), m = el.getScreenCTM(); return [[b.x - pad, b.y - pad], [b.x + b.width + pad, b.y - pad], [b.x + b.width + pad, b.y + b.height + pad], [b.x - pad, b.y + b.height + pad]].map(([x, y]) => { const q = new DOMPoint(x, y).matrixTransform(m); return [q.x, q.y]; }); };
   const sat = (A, B) => { for (const poly of [A, B]) for (let i = 0; i < 4; i++) { const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % 4], nx = y1 - y2, ny = x2 - x1; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const [x, y] of A) { const d = x * nx + y * ny; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const [x, y] of B) { const d = x * nx + y * ny; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return false; } return true; };
+  const kind = (t) => (t.classList.contains("lbl") && p.promote[txt(t)]) || kind0(t); // promote: a small callout the region needs (its island states) is placed like a country name or a disputed-area name
   const inside = (poly) => poly.every(([x, y]) => x >= frame.left + 11 && x <= frame.right - 11 && y >= frame.top + 11 && y <= frame.bottom - 11);
   const scaleAbout = (el, K, mode) => {
     const b = el.getBBox(); let ox = b.x + b.width / 2, oy = b.y + b.height / 2;
@@ -358,7 +369,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   const setPlace = (el, K, dx, dy) => { const ox = +el.dataset.ox, oy = +el.dataset.oy; el.setAttribute("transform", "translate(" + dx + " " + dy + ") " + el.dataset.base + " translate(" + ox + " " + oy + ") scale(" + K + ") translate(" + -ox + " " + -oy + ")"); };
 
   const all = [...svg.querySelectorAll("text")].filter((t) => vis(t) && onFrame(t));
-  const kind = (t) => t.classList.contains("th-range") ? "range" : t.classList.contains("sea") ? "sea" : t.classList.contains("capname") || t.classList.contains("th-cityname") ? "city" : t.classList.contains("lbl") ? (t.classList.contains("context") ? "context" : t.classList.contains("dispute") ? "dispute" : t.classList.contains("country") && p.countryNames ? "country" : null) || (t.classList.contains("small") || t.closest(".callouts") || (+t.getAttribute("font-size") || 99) < 12.5 ? "small" : "country") : "other";
+  const kind0 = (t) => t.classList.contains("th-range") ? "range" : t.classList.contains("sea") ? "sea" : t.classList.contains("capname") || t.classList.contains("th-cityname") ? "city" : t.classList.contains("lbl") ? (t.classList.contains("context") ? "context" : t.classList.contains("dispute") ? "dispute" : t.classList.contains("country") && p.countryNames ? "country" : null) || (t.classList.contains("small") || t.closest(".callouts") || (+t.getAttribute("font-size") || 99) < 12.5 ? "small" : "country") : "other";
   const fsOf = (t) => (+t.getAttribute("font-size") || 10) * k; // the label's font size in pixels of the final image
 
   // A phone shows this pin about 0.4 times its size, so it keeps only what stays readable: the four main seas and the four biggest mountain ranges, each at
@@ -373,6 +384,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
     const tx = +t.getAttribute("x"), ty = +t.getAttribute("y"); let best, bd = 1e9;
     for (const d of dots) { const dd = Math.hypot(+d.getAttribute("cx") - tx, +d.getAttribute("cy") - ty); if (dd < bd) { bd = dd; best = d; } }
     if (best) dotOf.set(t, best);
+    if (best && t.getAttribute("text-anchor") === "middle") { t.setAttribute("text-anchor", "start"); t.setAttribute("x", best.getAttribute("cx")); t.setAttribute("y", +best.getAttribute("cy") + 3); } // a capital's name sits under its dot on the page: it goes beside it, like the other cities
   }
   for (const l of svg.querySelectorAll("line.leader")) l.style.display = "none";
 
@@ -399,7 +411,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   const items = all.filter((t) => t.style.display !== "none").sort((a, b) => rank(a) - rank(b) || (kind(a) === "range" ? keepOrder(a) - keepOrder(b) : 0) || b.getBBox().width * b.getBBox().height - a.getBBox().width * a.getBBox().height); // countries first (when kept), then ranges, then seas, then the neighbours; the longer names first
   const ring = []; // offsets in pixels, nearest first: a label slides only as far as its kind may (reach)
   for (const r of [0, 8, 14, 20, 28, 36, 46, 58, 72, 90, 110, 130, 155, 180, 205]) for (let a = 0; a < (r ? 16 : 1); a++) { const th = (a * Math.PI) / 8 + 0.2; ring.push([Math.round(r * Math.cos(th)), Math.round(r * 0.75 * Math.sin(th)), r]); }
-  const reach = (kd) => ({ country: 90, dispute: 36, context: 46, sea: 130, city: p.cityAlt ? 26 : 40 })[kd] ?? 155;
+  const reach = (kd) => ({ country: 90, dispute: p.disputeReach || 36, context: 46, sea: 130, city: p.cityAlt ? 26 : 40 })[kd] ?? 155;
   for (const t of items) if (kind(t) === "city") { scaleAbout(t, 1, "anchor"); setPlace(t, Math.max(1, p.cityPx / fsOf(t)), 0, 0); reserved.push({ poly: corners(t, 4), el: t }); t.setAttribute("transform", t.dataset.base); if (!t.dataset.base) t.removeAttribute("transform"); }
   for (const t of items) {
     const kd = kind(t);
@@ -490,7 +502,7 @@ async function render(chrome, job) {
   return { file, size: `${Math.round(m.w * k)}x${Math.round(m.h * k)}` };
 }
 
-const PIN = { top: 40, gap: 22, minPx: 22, targetPx: 24, legendScale: 1.5, footBottom: 34, creditSize: 26, noteSize: 22, titlePx: 88, subPx: 40, sitePx: 38, countryNames: false, countryPx: 26, contextPx: 21, cityPx: 22, ctaPx: 31, cta: "Population, terrain and political maps of every region", keepCities: [], offLand: [], nudge: {}, forceNames: [], keepLakes: [],
+const PIN = { top: 40, gap: 22, minPx: 22, targetPx: 24, legendScale: 1.5, footBottom: 34, creditSize: 26, noteSize: 22, titlePx: 88, subPx: 40, sitePx: 38, countryNames: false, countryPx: 26, contextPx: 21, cityPx: 22, ctaPx: 31, cta: "Population, terrain and political maps of every region", keepCities: [], offLand: [], nudge: {}, promote: {}, forceNames: [], keepLakes: [],
   keepRanges: ["Alps", "Scandinavian Mountains", "Carpathians", "Pyrenees"], keepSeas: ["Mediterranean Sea", "North Sea", "Norwegian Sea", "Baltic Sea", "Barents Sea", "Black Sea"] };
 // The tall pin: composed at exactly canvas size, photographed at twice that and scaled down to canvas size (sharper text than drawing at 1x).
 async function renderTall(chrome, job) {

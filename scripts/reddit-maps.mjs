@@ -56,6 +56,16 @@ Object.assign(PIN_REGIONS, {
     keepSeas: ["Pacific Ocean", "Caribbean Sea", "Lake Titicaca"], keepLakes: ["Lake Titicaca"],
     cities: ["São Paulo", "Buenos Aires", "Lima", "Bogotá", "Rio de Janeiro", "Santiago"] },
 });
+Object.assign(PIN_REGIONS, {
+  "africa": { crop: [20, 40, 1480, 1380], maxMH: { terrain: 940, population: 880 }, countryPx: 20, contextPx: 17,
+    keepRanges: ["Sahara", "Atlas Mountains", "Ethiopian Highlands", "Congo Basin", "Kalahari", "Namib Desert", "Drakensberg", "Great Rift Valley", "Libyan Desert", "Nubian Desert", "Ahaggar", "Tibesti"],
+    keepSeas: ["Atlantic Ocean", "Indian Ocean", "Mediterranean Sea", "Red Sea", "Gulf of Guinea", "Arabian Sea", "Lake Tanganyika", "Lake Malawi"], keepLakes: ["Lake Tanganyika", "Lake Malawi"],
+    cities: ["Cairo", "Kinshasa", "Johannesburg", "Nairobi", "Addis Ababa"] },
+  "middle-east": { crop: [0, 0, 1650, 1400], maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, seaFirst: true, seaMinPx: 15,
+    keepRanges: ["Zagros Mountains", "Taurus Mountains", "Elburz", "Caucasus", "Rub' al Khali", "Nafud Desert", "Syrian Desert", "Anatolian Plateau", "Iranian Plateau", "Asir Mountains", "Sinai"],
+    keepSeas: ["Persian Gulf", "Red Sea", "Mediterranean Sea", "Black Sea", "Caspian Sea", "Arabian Sea", "Gulf of Aden", "Gulf of Oman"],
+    cities: ["Istanbul", "Tehran", "Cairo", "Baghdad", "Riyadh", "Ankara"] },
+});
 const DETAIL_COUNTRIES = JSON.parse(fs.readFileSync(path.join(ROOT, "site.config.json"), "utf8")).detailPages;
 
 // Which theme reads better at a glance, per kind of image.
@@ -268,7 +278,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   const tEl = mk("font-size:" + p.titlePx + "px;font-weight:700;line-height:1.1;letter-spacing:-0.01em;white-space:nowrap", p.title);
   head.append(tEl, mk("font-size:" + p.subPx + "px;font-weight:600;margin-top:8px;opacity:0.72", p.sub));
   card.insertBefore(head, btn);
-  for (let px = p.titlePx; px > 40 && tEl.getBoundingClientRect().width > MW; px -= 2) tEl.style.fontSize = px + "px"; // a long region name shrinks to fit the width
+  for (let px = p.titlePx; px > 40 && tEl.scrollWidth > MW; px -= 2) tEl.style.fontSize = px + "px"; // a long region name shrinks to fit the width
 
   // ----- the larger rasters, as in the wide image -----
   const imgs = [...svg.querySelectorAll("image.raster")];
@@ -458,15 +468,25 @@ async function renderTall(chrome, job) {
   const [cw, ch] = job.pinterest.canvas;
   const params = { view: "terrain", ...PIN, ...job.pinterest, legendSel: `.th-${job.pinterest.view || "terrain"} .legend`, dark: job.dark, svgSel: job.svgSel, title: job.title, sub: job.sub, credit: CREDIT[job.kind], scale: job.scale, rasterRoot: undefined, rasterDir: job.rasterDir };
   let m;
-  for (let n = params.keepCities.length; ; n--) { // a country name always stays: if one finds no room, the pin is composed again with the smallest of the named cities left out
-    if (n < params.keepCities.length) { await chrome.send("Page.navigate", { url: "about:blank" }); const loaded = chrome.once("Page.loadEventFired"); await chrome.send("Page.navigate", { url: job.url }); await loaded; await new Promise((r) => setTimeout(r, 500)); }
+  const compose = async (n, reload) => {
+    if (reload) { await chrome.send("Page.navigate", { url: "about:blank" }); const loaded = chrome.once("Page.loadEventFired"); await chrome.send("Page.navigate", { url: job.url }); await loaded; await new Promise((r) => setTimeout(r, 500)); }
     const res = await chrome.send("Runtime.evaluate", { expression: `${COMPOSE_TALL}(${JSON.stringify({ ...params, keepCities: params.keepCities.slice(0, n) })})`, awaitPromise: true, returnByValue: true });
     if (res.exceptionDetails) throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
-    m = res.result.value;
-    if (!m.log.lostCountries?.length) break;
-    if (n === 0) { console.log(`${job.id}: WARNING no room for ${m.log.lostCountries.join(", ")}`); break; }
-    console.log(`${job.id}: no room for ${m.log.lostCountries.join(", ")} with ${n} cities; trying ${n - 1}`);
+    return res.result.value;
+  };
+  // A country name always stays where it can: the names that find no room even with no city named (the smallest states) are given up as they are; the cities
+  // are kept as long as they cost no further country name, and otherwise the smallest of them go first.
+  let base = new Set();
+  const N = params.keepCities.length;
+  if (N) { const m0 = await compose(0, false); base = new Set(m0.log.lostCountries || []); }
+  for (let n = N; ; n--) {
+    m = await compose(n, n < N || N > 0);
+    const extra = (m.log.lostCountries || []).filter((c) => !base.has(c));
+    if (!extra.length) break;
+    if (n === 0) break;
+    console.log(`${job.id}: no room for ${extra.join(", ")} with ${n} cities; trying ${n - 1}`);
   }
+  if (m.log.lostCountries?.length) console.log(`${job.id}: no room for ${m.log.lostCountries.join(", ")}`);
   if (!m.rasters) throw new Error(`${job.id}: no raster is showing`);
   if (process.env.PIN_DEBUG) console.log(JSON.stringify(m));
   await chrome.send("Emulation.setDeviceMetricsOverride", { width: cw, height: ch, deviceScaleFactor: 2, mobile: false });

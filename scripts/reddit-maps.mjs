@@ -66,6 +66,16 @@ Object.assign(PIN_REGIONS, {
     keepSeas: ["Persian Gulf", "Red Sea", "Mediterranean Sea", "Black Sea", "Caspian Sea", "Arabian Sea", "Gulf of Aden", "Gulf of Oman"],
     cities: ["Istanbul", "Tehran", "Cairo", "Baghdad", "Riyadh", "Ankara"] },
 });
+Object.assign(PIN_REGIONS, {
+  "south-asia": { dataNote: "Thailand is dotted: WorldPop's 2024 cells for it are faulty, so no density is drawn.", crop: [60, 40, 1590, 1420], maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18,
+    keepRanges: ["Himalayas", "Thar Desert", "Karakoram", "Hindu Kush", "Western Ghats", "Deccan Plateau", "Eastern Ghats", "Ganges Plain", "Sulaiman Range", "Aravalli Range", "Balochistan"],
+    keepSeas: ["Arabian Sea", "Bay of Bengal", "Indian Ocean"],
+    cities: ["Mumbai", "New Delhi", "Kolkata", "Dhaka", "Karachi", "Bengaluru", "Lahore"] },
+  "east-asia": { dataNote: "Thailand is dotted: WorldPop's 2024 cells for it are faulty, so no density is drawn.", crop: [90, 60, 1330, 939], maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, seaFirst: true, seaMinPx: 15,
+    keepRanges: ["Tibetan Plateau", "Gobi Desert", "Taklamakan Desert", "Tian Shan", "Kunlun", "Altai", "Greater Khingan", "Sichuan Basin", "North China Plain", "Loess Plateau", "Qinling", "Yunnan Plateau", "Changbai Mountains"],
+    keepSeas: ["Sea of Japan (East Sea)", "East China Sea", "Yellow Sea", "South China Sea", "Philippine Sea", "Pacific Ocean", "Sea of Okhotsk", "Lake Baikal"], keepLakes: ["Lake Baikal"],
+    cities: ["Tokyo", "Shanghai", "Beijing", "Seoul", "Guangzhou", "Osaka", "Chongqing", "Taipei"] },
+});
 const DETAIL_COUNTRIES = JSON.parse(fs.readFileSync(path.join(ROOT, "site.config.json"), "utf8")).detailPages;
 
 // Which theme reads better at a glance, per kind of image.
@@ -137,7 +147,7 @@ function jobs(only) {
       url: `file://${ROOT}/maps/${id}/index.html#${kind}`, svgSel: "svg.map-svg", rasterDir: path.join(RASTERS, id), expect: { width: g.width, height: g.height },
       title: `Map of ${regionName(r)}`, sub: kind === "population" ? "Population density" : "Terrain",
       scale: { km, units: (km * g.scale) / 6371 },
-      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], keepRanges: pc.keepRanges || [], keepSeas: pc.keepSeas || [], countryNames: true, view: kind, forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: kind === "population" ? pc.cities || [] : [], legendScale: (typeof pc.legendScale === "object" ? pc.legendScale[kind] : pc.legendScale) || (kind === "population" ? 1.4 : 1.5), maxMH: typeof pc.maxMH === "object" ? pc.maxMH[kind] : pc.maxMH, seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, offLand: pc.offLand || [], legendInside: pc.legendInside, ...(pc.countryPx ? { countryPx: pc.countryPx, contextPx: pc.contextPx } : {}) },
+      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], keepRanges: pc.keepRanges || [], keepSeas: pc.keepSeas || [], countryNames: true, view: kind, forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: kind === "population" ? pc.cities || [] : [], legendScale: (typeof pc.legendScale === "object" ? pc.legendScale[kind] : pc.legendScale) || (kind === "population" ? 1.4 : 1.5), maxMH: typeof pc.maxMH === "object" ? pc.maxMH[kind] : pc.maxMH, seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, dataNote: kind === "population" ? pc.dataNote : undefined, offLand: pc.offLand || [], legendInside: pc.legendInside, ...(pc.countryPx ? { countryPx: pc.countryPx, contextPx: pc.contextPx } : {}) },
     });
   }
   for (const slug of DETAIL_COUNTRIES) list.push({
@@ -431,6 +441,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   card.appendChild(cta);
   const foot = mk("position:absolute;left:" + PAD + "px;right:" + PAD + "px;bottom:" + p.footBottom + "px");
   const [site, ...rest] = p.credit.split(" · ");
+  if (p.dataNote) { const dn = mk("font-size:" + (p.noteSize - 1) + "px;opacity:0.62;white-space:nowrap;margin-bottom:12px", p.dataNote); foot.append(dn); for (let px = p.noteSize - 1; px > 14 && dn.scrollWidth > MW; px--) dn.style.fontSize = px + "px"; }
   foot.append(mk("font-size:" + p.sitePx + "px;font-weight:700;line-height:1.15", site), mk("font-size:" + p.creditSize + "px;opacity:0.78;white-space:nowrap;margin-top:4px", rest.join(" · ")));
   card.appendChild(foot);
   await new Promise((r) => setTimeout(r, 900));

@@ -96,9 +96,9 @@ Object.assign(PIN_REGIONS, {
 const COUNTRY_PINS = {
   germany: { seas: ["North Sea", "Baltic Sea"], cities: ["Berlin", "Hamburg", "Munich", "Cologne", "Frankfurt", "Stuttgart"], compact: 60, cityAlt: true, maxMH: 900 },
   italy: { nudge: { "Ligurian Sea": [-55, 0], "Adriatic Sea": [50, -5] }, seas: ["Mediterranean Sea", "Adriatic Sea", "Tyrrhenian Sea", "Ionian Sea", "Ligurian Sea"], cities: ["Rome", "Milan", "Naples", "Palermo"], compact: 60, cityAlt: true, maxMH: 900 },
-  brazil: { nudge: { "Atlantic Ocean": [65, 0] }, seas: ["Atlantic Ocean"], cities: ["São Paulo", "Rio de Janeiro", "Brasília", "Salvador", "Manaus", "Fortaleza"], compact: 60, cityAlt: true, maxMH: 900 },
+  brazil: { nudge: { "São Paulo": [0, 34], "Atlantic Ocean": [65, 0] }, seas: ["Atlantic Ocean"], cities: ["São Paulo", "Rio de Janeiro", "Brasília", "Salvador", "Manaus", "Fortaleza"], compact: 60, cityAlt: true, maxMH: 900 },
   mexico: { seas: ["Gulf of Mexico", "Pacific Ocean"], cities: ["Mexico City", "Guadalajara", "Monterrey", "Tijuana"], compact: 60, cityAlt: true, maxMH: 900 },
-  canada: { nudge: { "Hudson Bay": [-45, 25], "Atlantic Ocean": [70, 50] }, seas: ["Pacific Ocean", "Atlantic Ocean", "Hudson Bay", "Arctic Ocean", "Labrador Sea"], cities: ["Toronto", "Montreal", "Vancouver", "Ottawa", "Calgary"], compact: 60, cityAlt: true, maxMH: 900 },
+  canada: { nudge: { "Montreal": [0, -16], "Hudson Bay": [-45, 25], "Atlantic Ocean": [70, 50] }, seas: ["Pacific Ocean", "Atlantic Ocean", "Hudson Bay", "Arctic Ocean", "Labrador Sea"], cities: ["Toronto", "Montreal", "Ottawa", "Vancouver", "Calgary"], compact: 60, cityAlt: true, maxMH: 900 },
   australia: { nudge: { "Southern Ocean": [-85, 10] }, seas: ["Indian Ocean", "Coral Sea", "Tasman Sea", "Southern Ocean"], cities: ["Sydney", "Melbourne", "Brisbane", "Perth", "Canberra"], compact: 60, cityAlt: true, maxMH: 900 },
 };
 const DETAIL_COUNTRIES = JSON.parse(fs.readFileSync(path.join(ROOT, "site.config.json"), "utf8")).detailPages;
@@ -440,7 +440,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   const ring = []; // offsets in pixels, nearest first: a label slides only as far as its kind may (reach)
   for (const r of [0, 8, 14, 20, 28, 36, 46, 58, 72, 90, 110, 130, 155, 180, 205]) for (let a = 0; a < (r ? 16 : 1); a++) { const th = (a * Math.PI) / 8 + 0.2; ring.push([Math.round(r * Math.cos(th)), Math.round(r * 0.75 * Math.sin(th)), r]); }
   const reach = (kd) => ({ country: 90, dispute: p.disputeReach || 36, context: 46, sea: 130, city: p.cityAlt ? 26 : 40 })[kd] ?? 155;
-  for (const t of items) if (kind(t) === "city") { scaleAbout(t, 1, "anchor"); setPlace(t, Math.max(1, p.cityPx / fsOf(t)), 0, 0); reserved.push({ poly: corners(t, 4), el: t }); t.setAttribute("transform", t.dataset.base); if (!t.dataset.base) t.removeAttribute("transform"); }
+  for (const t of items) if (kind(t) === "city") { scaleAbout(t, 1, "anchor"); { const nd = p.nudge[txt(t)] || [0, 0]; setPlace(t, Math.max(1, p.cityPx / fsOf(t)), nd[0], nd[1]); } reserved.push({ poly: corners(t, 4), el: t }); t.setAttribute("transform", t.dataset.base); if (!t.dataset.base) t.removeAttribute("transform"); }
   for (const t of items) {
     const kd = kind(t);
     if (kd === "other") continue;

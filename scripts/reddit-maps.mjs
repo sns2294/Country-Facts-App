@@ -93,6 +93,14 @@ Object.assign(PIN_REGIONS, {
     keepSeas: ["Caribbean Sea", "Gulf of Mexico", "Pacific Ocean", "Atlantic Ocean", "Bay of Campeche", "Gulf of Honduras"], keepLakes: ["Lake Nicaragua"],
     cities: ["Havana", "Guatemala City", "Panama City", "Santo Domingo", "Managua", "San José", "Port-au-Prince", "Kingston"] },
 });
+const COUNTRY_PINS = {
+  germany: { seas: ["North Sea", "Baltic Sea"], cities: ["Berlin", "Hamburg", "Munich", "Cologne", "Frankfurt", "Stuttgart"], compact: 60, cityAlt: true, maxMH: 900 },
+  italy: { nudge: { "Ligurian Sea": [-55, 0], "Adriatic Sea": [50, -5] }, seas: ["Mediterranean Sea", "Adriatic Sea", "Tyrrhenian Sea", "Ionian Sea", "Ligurian Sea"], cities: ["Rome", "Milan", "Naples", "Palermo"], compact: 60, cityAlt: true, maxMH: 900 },
+  brazil: { nudge: { "Atlantic Ocean": [65, 0] }, seas: ["Atlantic Ocean"], cities: ["São Paulo", "Rio de Janeiro", "Brasília", "Salvador", "Manaus", "Fortaleza"], compact: 60, cityAlt: true, maxMH: 900 },
+  mexico: { seas: ["Gulf of Mexico", "Pacific Ocean"], cities: ["Mexico City", "Guadalajara", "Monterrey", "Tijuana"], compact: 60, cityAlt: true, maxMH: 900 },
+  canada: { nudge: { "Hudson Bay": [-45, 25], "Atlantic Ocean": [70, 50] }, seas: ["Pacific Ocean", "Atlantic Ocean", "Hudson Bay", "Arctic Ocean", "Labrador Sea"], cities: ["Toronto", "Montreal", "Vancouver", "Ottawa", "Calgary"], compact: 60, cityAlt: true, maxMH: 900 },
+  australia: { nudge: { "Southern Ocean": [-85, 10] }, seas: ["Indian Ocean", "Coral Sea", "Tasman Sea", "Southern Ocean"], cities: ["Sydney", "Melbourne", "Brisbane", "Perth", "Canberra"], compact: 60, cityAlt: true, maxMH: 900 },
+};
 const DETAIL_COUNTRIES = JSON.parse(fs.readFileSync(path.join(ROOT, "site.config.json"), "utf8")).detailPages;
 
 // Which theme reads better at a glance, per kind of image.
@@ -165,6 +173,17 @@ function jobs(only) {
       title: `Map of ${regionName(r)}`, sub: kind === "population" ? "Population density" : "Terrain",
       scale: { km, units: (km * g.scale) / 6371 },
       pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], keepRanges: pc.keepRanges || [], keepSeas: pc.keepSeas || [], countryNames: true, view: kind, forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: kind === "population" ? pc.cities || [] : [], legendScale: (typeof pc.legendScale === "object" ? pc.legendScale[kind] : pc.legendScale) || (kind === "population" ? 1.4 : 1.5), maxMH: typeof pc.maxMH === "object" ? pc.maxMH[kind] : pc.maxMH, seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, nudge: pc.nudge || {}, ...(pc.ctaPx ? { ctaPx: pc.ctaPx } : {}), ...(pc.compact ? { compact: pc.compact } : {}), ...(pc.cityAlt ? { cityAlt: true } : {}), ...(pc.promote ? { promote: pc.promote } : {}), ...(pc.disputeReach ? { disputeReach: pc.disputeReach } : {}), offLand: pc.offLand || [], legendInside: pc.legendInside, ...(pc.countryPx ? { countryPx: pc.countryPx, contextPx: pc.contextPx } : {}) },
+    });
+  }
+  for (const slug of DETAIL_COUNTRIES) {
+    const pc = COUNTRY_PINS[slug] || {}, html = fs.readFileSync(path.join(ROOT, "country", slug, "details", "index.html"), "utf8");
+    const vb = html.slice(html.indexOf('id="map-density"')).match(/viewBox="0 0 (\d+) (\d+)"/), W = +vb[1], H = +vb[2];
+    const sb = html.slice(html.indexOf('id="map-density"')).match(/class="scalebar"[^>]*>\s*<path d="M0 -4V0H([\d.]+)V-4[^>]*>.*?>([\d,]+) km</s), km = +sb[2].replace(/,/g, "");
+    list.push({
+      id: `${slug}-pinterest`, rasterId: slug, kind: "population", file: `population-density-${slug}-pinterest.png`, dark: THEME.population === "dark",
+      url: `file://${ROOT}/country/${slug}/details/index.html`, svgSel: "#map-density svg.map-svg", rasterDir: path.join(RASTERS, slug),
+      title: `Map of ${countryName(slug)}`, sub: "Population density", scale: { km, units: +sb[1] },
+      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, W, H], legendSel: ".legend", keepRanges: [], keepSeas: pc.seas || [], countryNames: true, view: "population", forceNames: pc.forceNames || [], keepLakes: [], keepCities: pc.cities || [], legendScale: pc.legendScale || 1.4, maxMH: pc.maxMH, seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, nudge: pc.nudge || {}, ...(pc.compact ? { compact: pc.compact } : {}), ...(pc.cityAlt ? { cityAlt: true } : {}), ...(pc.promote ? { promote: pc.promote } : {}), offLand: pc.offLand || [], legendInside: pc.legendInside, countryPx: pc.countryPx || 22, contextPx: pc.contextPx || 18 },
     });
   }
   for (const slug of DETAIL_COUNTRIES) list.push({
@@ -384,18 +403,20 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   // With p.countryNames the pin also keeps every country name (the region's own, the neighbours', the disputed-area label), enlarged to p.countryPx / p.contextPx.
   const keepName = (t, kd) => (kd === "range" && p.keepRanges.includes(txt(t))) || (kd === "sea" && p.keepSeas.includes(txt(t))) || (kd === "city" && p.keepCities.includes(txt(t))) || (p.countryNames && (kd === "country" || kd === "context" || kd === "dispute"));
   for (const t of all) if (!keepName(t, kind(t)) && kind(t) !== "other") { t.style.display = "none"; log.removed = (log.removed || 0) + 1; }
-  const dots = [...svg.querySelectorAll("circle.cap, circle.th-city, circle.c")];
+  const dots = [...svg.querySelectorAll("circle.cap, circle.th-city, circle.c, circle.city, rect.city")];
+  const dcx = (d) => d.tagName === "rect" ? +d.getAttribute("x") + +d.getAttribute("width") / 2 : +d.getAttribute("cx"), dcy = (d) => d.tagName === "rect" ? +d.getAttribute("y") + +d.getAttribute("height") / 2 : +d.getAttribute("cy");
   for (const d of dots) d.style.display = "none";
   const dotOf = new Map(); // a kept city's dot: the nearest one to its name
   for (const t of all) if (kind(t) === "city" && t.style.display !== "none") {
     const tx = +t.getAttribute("x"), ty = +t.getAttribute("y"); let best, bd = 1e9;
-    for (const d of dots) { const dd = Math.hypot(+d.getAttribute("cx") - tx, +d.getAttribute("cy") - ty); if (dd < bd) { bd = dd; best = d; } }
+    for (const d of dots) { const dd = Math.hypot(dcx(d) - tx, dcy(d) - ty); if (dd < bd) { bd = dd; best = d; } }
     if (best) dotOf.set(t, best);
     if (best && t.getAttribute("text-anchor") === "middle") { t.setAttribute("text-anchor", "start"); t.setAttribute("x", best.getAttribute("cx")); t.setAttribute("y", +best.getAttribute("cy") + 3); } // a capital's name sits under its dot on the page: it goes beside it, like the other cities
   }
-  for (const l of svg.querySelectorAll("line.leader")) l.style.display = "none";
+  { const top = svg.querySelector("g.labels") || svg; for (const t of svg.querySelectorAll("text.sea")) if (t.parentNode !== top) top.appendChild(t); } // a sea name is drawn over the land layer, where the country pages put it under
+  for (const l of svg.querySelectorAll("line.leader, .scalebar, .callout-ring")) l.style.display = "none"; // the country pages' own scale bar and callout rings: the pin has its own bar
 
-  const landPaths = [...svg.querySelectorAll("path[data-code], g.land path")]; // every country shape, the neighbours (drawn over a label in the population view) too
+  const landPaths = [...svg.querySelectorAll("path[data-code], g.land path, path.land, defs path[id^=\"shape-\"]")]; // every country shape, the neighbours (drawn over a label in the population view) too
   const onLand = (t, rows = [0.3, 0.7], only = landPaths) => { // does a sea name's baseline run across land?
     const b = t.getBBox(), m = t.getCTM();
     for (const f of rows) for (let i = 0; i <= 40; i++) { const q = new DOMPoint(b.x + (b.width * i) / 40, b.y + b.height * f).matrixTransform(m); if (only.some((c) => c.isPointInFill(q.matrixTransform(c.getCTM().inverse())))) return true; }
@@ -438,7 +459,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
         setPlace(t, kk, dx, dy + nd[1] + (kd === "city" ? dys : 0));
         const poly = corners(t, 4);
         if (!inside(poly) || hits(poly, res) || (kd === "sea" && !lakeOk(t) && onLand(t)) || (p.offLand.includes(txt(t)) && onLand(t, [-0.2, 0.1, 0.5, 0.9, 1.2], ownPaths(t)))) continue; // offLand: a small island whose name would hide it sits beside it, in the water
-        placed.push({ poly, el: t }); ok = true; const dot = dotOf.get(t); if (dot) { dot.style.display = ""; dot.setAttribute("r", 4.6 / k); dot.style.setProperty("fill", fg, "important"); dot.style.setProperty("stroke", bg, "important"); dot.style.setProperty("stroke-width", 1.8 / k + "px", "important"); } if (dx || dy) log.moved.push(txt(t)); break;
+        placed.push({ poly, el: t }); ok = true; const dot = dotOf.get(t); if (dot) { dot.style.display = ""; if (dot.tagName === "rect") { const w = 9 / k, x = dcx(dot), y = dcy(dot); dot.setAttribute("x", x - w / 2); dot.setAttribute("y", y - w / 2); dot.setAttribute("width", w); dot.setAttribute("height", w); dot.setAttribute("transform", "rotate(45 " + x + " " + y + ")"); } else dot.setAttribute("r", 4.6 / k); dot.style.setProperty("fill", fg, "important"); dot.style.setProperty("stroke", bg, "important"); dot.style.setProperty("stroke-width", 1.8 / k + "px", "important"); } if (dx || dy) log.moved.push(txt(t)); break;
         }
         if (ok) break;
       }
@@ -514,7 +535,7 @@ const PIN = { top: 40, gap: 22, minPx: 22, targetPx: 24, legendScale: 1.5, footB
 // The tall pin: composed at exactly canvas size, photographed at twice that and scaled down to canvas size (sharper text than drawing at 1x).
 async function renderTall(chrome, job) {
   const [cw, ch] = job.pinterest.canvas;
-  const params = { view: "terrain", ...PIN, ...job.pinterest, legendSel: `.th-${job.pinterest.view || "terrain"} .legend`, dark: job.dark, svgSel: job.svgSel, title: job.title, sub: job.sub, credit: CREDIT[job.kind], scale: job.scale, rasterRoot: undefined, rasterDir: job.rasterDir };
+  const params = { view: "terrain", ...PIN, ...job.pinterest, legendSel: job.pinterest.legendSel || `.th-${job.pinterest.view || "terrain"} .legend`, dark: job.dark, svgSel: job.svgSel, title: job.title, sub: job.sub, credit: CREDIT[job.kind], scale: job.scale, rasterRoot: undefined, rasterDir: job.rasterDir };
   let m;
   const compose = async (n, reload) => {
     if (reload) { await chrome.send("Page.navigate", { url: "about:blank" }); const loaded = chrome.once("Page.loadEventFired"); await chrome.send("Page.navigate", { url: job.url }); await loaded; await new Promise((r) => setTimeout(r, 500)); }

@@ -48,11 +48,11 @@ Object.assign(PIN_REGIONS, {
     keepRanges: ["Rocky Mountains", "Appalachians", "Sierra Madre Occidental", "Alaska Range", "Canadian Shield", "Great Plains", "Sierra Nevada", "Cascade Range", "Brooks Range", "Mackenzie Mountains"],
     keepSeas: ["Pacific Ocean", "Gulf of Mexico", "Hudson Bay", "Caribbean Sea", "Arctic Ocean", "Great Bear Lake", "Great Slave Lake", "Lake Superior", "Lake Winnipeg"],
     keepLakes: ["Great Bear Lake", "Great Slave Lake", "Lake Superior", "Lake Winnipeg"], cities: ["Mexico City", "New York", "Los Angeles", "Chicago", "Toronto", "Houston"] },
-  "europe": { political: { relocate: { RUSSIA: [1010, 400] }, nudge: { FRANCE: [-10, 22], BELGIUM: [18, -8], SWITZERLAND: [30, 40], GERMANY: [-6, 28], NETHERLANDS: [-22, -6] }, promote: { MOLDOVA: "country" } }, crop: [300, 74, 830, 886], maxMH: { terrain: 930, population: 880 }, countryPx: 22, contextPx: 18, seaFirst: true, seaMinPx: 16, forceNames: ["BELGIUM"],
+  "europe": { political: { relocate: { RUSSIA: [1010, 400] }, nudge: { FRANCE: [-10, 22], BELGIUM: [18, -8], SWITZERLAND: [30, 40], GERMANY: [-6, 28], NETHERLANDS: [-60, 0] }, promote: { MOLDOVA: "country" }, forceNames: ["SLOVAKIA", "CZECHREPUBLIC"] }, crop: [300, 74, 830, 886], maxMH: { terrain: 930, population: 880 }, countryPx: 22, contextPx: 18, seaFirst: true, seaMinPx: 16, forceNames: ["BELGIUM"],
     keepRanges: ["Alps", "Scandinavian Mountains", "Pyrenees", "Carpathians", "Caucasus", "Ural Mountains", "Apennines", "Scottish Highlands"],
     keepSeas: ["Mediterranean Sea", "North Sea", "Norwegian Sea", "Baltic Sea", "Black Sea", "Barents Sea", "Atlantic Ocean"],
     cities: ["Moscow", "London", "Paris", "Madrid", "Berlin", "Rome", "Kyiv"] },
-  "south-america": { crop: [0, 30, 1540, 2120], maxMH: 1000, legendInside: { corner: "right", lift: 0 }, legendScale: { terrain: 1.2, population: 1.0 },
+  "south-america": { political: { maxMH: 900 }, crop: [0, 30, 1540, 2120], maxMH: 1000, legendInside: { corner: "right", lift: 0 }, legendScale: { terrain: 1.2, population: 1.0 },
     keepRanges: ["Andes", "Amazon Basin", "Atacama Desert", "Brazilian Highlands", "Patagonia", "Pampas", "Guiana Highlands", "Gran Chaco"],
     keepSeas: ["Pacific Ocean", "Caribbean Sea", "Lake Titicaca"], keepLakes: ["Lake Titicaca"],
     cities: ["São Paulo", "Buenos Aires", "Lima", "Bogotá", "Rio de Janeiro", "Santiago"] },
@@ -62,7 +62,7 @@ Object.assign(PIN_REGIONS, {
     keepRanges: ["Sahara", "Atlas Mountains", "Ethiopian Highlands", "Congo Basin", "Kalahari", "Namib Desert", "Drakensberg", "Great Rift Valley", "Libyan Desert", "Nubian Desert", "Ahaggar", "Tibesti"],
     keepSeas: ["Atlantic Ocean", "Indian Ocean", "Mediterranean Sea", "Red Sea", "Gulf of Guinea", "Arabian Sea", "Lake Tanganyika", "Lake Malawi"], keepLakes: ["Lake Tanganyika", "Lake Malawi"],
     cities: ["Cairo", "Kinshasa", "Johannesburg", "Nairobi", "Addis Ababa"] },
-  "middle-east": { crop: [0, 0, 1650, 1400], maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, seaFirst: true, seaMinPx: 15, offLand: ["CYPRUS"],
+  "middle-east": { political: { hide: ["Mediterranean Sea", "Red Sea"], hideSmall: ["Persian Gulf"], promote: { LEBANON: "country" } }, crop: [0, 0, 1650, 1400], maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, seaFirst: true, seaMinPx: 15, offLand: ["CYPRUS"],
     keepRanges: ["Zagros Mountains", "Taurus Mountains", "Elburz", "Caucasus", "Rub' al Khali", "Nafud Desert", "Syrian Desert", "Anatolian Plateau", "Iranian Plateau", "Asir Mountains", "Sinai"],
     keepSeas: ["Persian Gulf", "Red Sea", "Mediterranean Sea", "Black Sea", "Caspian Sea", "Arabian Sea", "Gulf of Aden", "Gulf of Oman"],
     cities: ["Istanbul", "Tehran", "Cairo", "Baghdad", "Riyadh", "Ankara"] },
@@ -72,7 +72,7 @@ Object.assign(PIN_REGIONS, {
     keepRanges: ["Himalayas", "Thar Desert", "Karakoram", "Hindu Kush", "Western Ghats", "Deccan Plateau", "Eastern Ghats", "Ganges Plain", "Sulaiman Range", "Aravalli Range", "Balochistan"],
     keepSeas: ["Arabian Sea", "Bay of Bengal", "Indian Ocean"],
     cities: ["Mumbai", "New Delhi", "Kolkata", "Dhaka", "Karachi", "Bengaluru", "Lahore"] },
-  "east-asia": { political: { cityReach: 70, nudge: { "Lake Baikal": [35, -45], "Yellow Sea": [-50, 70], "NORTH KOREA": [25, -40], "SOUTH KOREA": [40, 45], "JAPAN": [-5, -40] } }, crop: [100, 110, 1290, 889], legendScale: { terrain: 1.9, population: 1.55 }, ctaPx: 34, compact: 44, cityAlt: true, maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, seaFirst: true, seaMinPx: 15,
+  "east-asia": { political: { nudge: { "Lake Baikal": [35, -45], "Yellow Sea": [-50, 70], "NORTH KOREA": [25, -40], "SOUTH KOREA": [40, 45], "JAPAN": [-5, -40] } }, crop: [100, 110, 1290, 889], legendScale: { terrain: 1.9, population: 1.55 }, ctaPx: 34, compact: 44, cityAlt: true, maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, seaFirst: true, seaMinPx: 15,
     keepRanges: ["Tibetan Plateau", "Gobi Desert", "Taklamakan Desert", "Tian Shan", "Kunlun", "Altai", "Greater Khingan", "Sichuan Basin", "North China Plain", "Loess Plateau", "Qinling", "Yunnan Plateau", "Changbai Mountains"],
     keepSeas: ["Sea of Japan (East Sea)", "East China Sea", "Yellow Sea", "South China Sea", "Philippine Sea", "Pacific Ocean", "Sea of Okhotsk", "Lake Baikal"], keepLakes: ["Lake Baikal"],
     cities: ["Tokyo", "Shanghai", "Beijing", "Seoul", "Guangzhou", "Osaka", "Chongqing", "Taipei"] },
@@ -88,13 +88,14 @@ Object.assign(PIN_REGIONS, {
     cities: ["Sydney", "Melbourne", "Auckland", "Perth", "Brisbane"] },
 });
 Object.assign(PIN_REGIONS, {
-  "central-america-caribbean": { crop: [0, 470, 1130, 860], maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, seaMinPx: 15, cityAlt: true,
+  "central-america-caribbean": { political: { hideSmall: ["Caribbean Sea"] }, crop: [0, 470, 1130, 860], maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, seaMinPx: 15, cityAlt: true,
     promote: { BAHAMAS: "country", JAMAICA: "country", "EL SALVADOR": "country" }, compact: 60, legendScale: { terrain: 1.9, population: 1.55 },
     keepRanges: ["Sierra Madre de Chiapas", "Guatemalan Highlands", "Cordillera Central", "Sierra Maestra", "Mosquito Coast", "Yucatán Peninsula"],
     keepSeas: ["Caribbean Sea", "Gulf of Mexico", "Pacific Ocean", "Atlantic Ocean", "Bay of Campeche", "Gulf of Honduras"], keepLakes: ["Lake Nicaragua"],
     cities: ["Havana", "Guatemala City", "Panama City", "Santo Domingo", "Managua", "San José", "Port-au-Prince", "Kingston"] },
 });
 // The political view's per-region settings: the capitals in order of prominence (the famous ones win the space), a country name that sits off the crop, small countries to name.
+const CALLOUTS = { europe: ["London"], "east-asia": ["Seoul", "Pyongyang", "Taipei", "Ulaanbaatar"], "south-america": ["Buenos Aires", "Bogotá"], "southeast-asia": ["Bangkok", "Manila", "Hanoi", "Kuala Lumpur"], africa: ["Kinshasa"], "middle-east": ["Baghdad"], oceania: ["Wellington"], "central-america-caribbean": ["Guatemala City"] }; // capitals that may take a name in open space with a short leader line
 const POLITICAL = {
   europe: { capitals: ["Paris", "Berlin", "London", "Madrid", "Rome", "Moscow", "Kyiv", "Warsaw", "Athens", "Vienna", "Stockholm", "Oslo", "Helsinki", "Bucharest", "Lisbon", "Budapest", "Prague", "Amsterdam", "Brussels", "Dublin", "Belgrade", "Sofia", "Bern", "København", "Minsk"] },
   "east-asia": { capitals: ["Beijing", "Tokyo", "Seoul", "Pyongyang", "Ulaanbaatar", "Taipei"] },
@@ -197,7 +198,7 @@ function jobs(only) {
       id: `${id}-pinterest-political`, rasterId: id, kind: "political", file: `political-${id}-pinterest.png`, dark: false,
       url: `file://${ROOT}/maps/${id}/index.html`, svgSel: "svg.map-svg", rasterDir: path.join(RASTERS, id), expect: { width: g.width, height: g.height },
       title: `Map of ${regionName(r)}`, sub: "Political map", scale: { km, units: (km * g.scale) / 6371 },
-      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], legendSel: ".no-legend", keepRanges: [], keepSeas: pc.keepSeas || [], countryNames: true, view: "political", forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: caps, cityPx: 19, citiesLast: true, legendScale: 1.4, maxMH: typeof pc.maxMH === "object" ? pc.maxMH.terrain : pc.maxMH, seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, nudge: pc.political?.nudge || {}, ...(pc.political?.relocate ? { relocate: pc.political.relocate } : {}), ...(pc.political?.cityReach ? { cityReach: pc.political.cityReach } : {}), keepTop: true, ...(pc.political?.countryReach ? { countryReach: pc.political.countryReach } : {}), ...(pc.political?.topCities ? { topCities: pc.political.topCities } : {}), debugFail: !!process.env.PIN_DEBUG, ...(pc.political?.promote || pc.promote ? { promote: { ...(pc.promote || {}), ...(pc.political?.promote || {}) } } : {}), ...(pc.disputeReach ? { disputeReach: pc.disputeReach } : {}), offLand: pc.offLand || [], cityAlt: true, countryPx: pc.countryPx || 22, contextPx: pc.contextPx || 18, ...(pc.compact ? { compact: pc.compact } : {}) },
+      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], legendSel: ".no-legend", keepRanges: [], keepSeas: pc.keepSeas || [], countryNames: true, view: "political", forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: caps, cityPx: 19, citiesLast: true, legendScale: 1.4, maxMH: pc.political?.maxMH || (typeof pc.maxMH === "object" ? pc.maxMH.terrain : pc.maxMH), seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, nudge: pc.political?.nudge || {}, ...(pc.political?.relocate ? { relocate: pc.political.relocate } : {}), ...(pc.political?.cityReach ? { cityReach: pc.political.cityReach } : {}), leaders: CALLOUTS[id] || [], ...(pc.political?.hide ? { hide: pc.political.hide } : {}), ...(CALLOUTS[id] ? {} : {}), ...(pc.political?.hideSmall ? { hideSmall: pc.political.hideSmall } : {}), ...(pc.political?.forceNames ? { forceNames: [...(pc.forceNames || []), ...pc.political.forceNames] } : {}), ...(pc.political?.countryReach ? { countryReach: pc.political.countryReach } : {}), ...(pc.political?.topCities ? { topCities: pc.political.topCities } : {}), debugFail: !!process.env.PIN_DEBUG, ...(pc.political?.promote || pc.promote ? { promote: { ...(pc.promote || {}), ...(pc.political?.promote || {}) } } : {}), ...(pc.disputeReach ? { disputeReach: pc.disputeReach } : {}), offLand: pc.offLand || [], cityAlt: true, countryPx: pc.countryPx || 22, contextPx: pc.contextPx || 18 },
     });
   }
   for (const slug of DETAIL_COUNTRIES) {
@@ -459,6 +460,8 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   const rank = (t) => forced(t) ? -1 : (p.seaFirst && kind(t) === "sea") ? -0.7 : (p.countryNames ? { city: p.citiesLast ? ((p.topCities && p.keepCities.indexOf(txt(t)) < p.topCities) ? -0.5 : 2) : -0.5, country: 0, dispute: 1, range: 3, sea: 4, context: 5 } : { range: 0, sea: 1 })[kind(t)] ?? 6; // ranges first, then the countries (when kept), then waters, then the neighbours
   const targetOf = (t) => { const kd = kind(t); return kd === "country" ? p.countryPx : kd === "city" ? p.cityPx : kd === "context" || kd === "dispute" ? p.contextPx : p.targetPx; };
   const minOf = (t) => { const kd = kind(t); return forced(t) ? 17 : (kd === "sea" && p.seaMinPx) ? p.seaMinPx : lakeOk(t) ? 18 : kd === "city" ? p.cityPx * 0.9 : kd === "country" ? p.countryPx * 0.8 : kd === "context" || kd === "dispute" ? p.contextPx * 0.9 : kd === "range" ? p.minPx - 4 : p.minPx; };
+  if (p.hide) for (const t of svg.querySelectorAll("text")) if (p.hide.includes(txt(t))) t.style.display = "none"; // tiny or duplicate names the pin does not want
+  if (p.hideSmall) for (const nm of p.hideSmall) { const ts = [...svg.querySelectorAll("text")].filter((t) => txt(t) === nm); if (ts.length) { let big = ts[0]; for (const t of ts) if (t.getBoundingClientRect().width > big.getBoundingClientRect().width) big = t; for (const t of ts) if (t !== big) t.style.display = "none"; } } // of a name that appears twice, only the larger stays
   const placed = []; // [{poly, el}]
   if (legendRect) placed.push({ poly: legendRect, el: null });
   const reserved = []; // where the kept cities' names would sit: the country names keep clear of these if they can
@@ -501,6 +504,28 @@ const COMPOSE_TALL = String.raw`(async (p) => {
       if (ok) break;
     }
     if (ok) break;
+    }
+    if (!ok && kd === "city" && p.leaders && p.leaders.includes(txt(t)) && dotOf.get(t)) { // a capital that fits nowhere beside its dot: a name in open space nearby with a short leader line to the dot
+      const dot = dotOf.get(t), nd = p.nudge[txt(t)] || [0, 0], dp = new DOMPoint(dcx(dot), dcy(dot)).matrixTransform(dot.getScreenCTM()), par = dot.parentNode, inv = par.getScreenCTM().inverse();
+      const cands = []; for (const rpx of [30, 42, 56, 72, 92, 116, 140, 165]) for (let a = 0; a < 24; a++) { const th = (a * Math.PI) / 12 + 0.1; cands.push([Math.cos(th) * rpx / k, Math.sin(th) * rpx / k]); }
+      const kk = Math.max(1, p.cityPx / fsOf(t));
+      for (const [ox, oy, pass] of [...cands.map((c) => [...c, 0]), ...cands.map((c) => [...c, 1])]) { // the second pass may take the room of a sea or neighbour name (a capital matters more); never a country name
+        setPlace(t, kk, ox + nd[0], oy + nd[1]);
+        const poly = corners(t, 4); { const f = ((log.callFail ||= {})[txt(t)] ||= { out: 0, hit: 0, line: 0, n: 0 }); f.n++; if (!inside(poly)) f.out++; else { const bl = placed.filter((q) => sat(poly, q.poly)); if (bl.length) { f.hit++; for (const q of bl) (f.by ||= {})[q.el ? txt(q.el) + ":" + kind(q.el) : "nil"] = (f.by[q.el ? txt(q.el) + ":" + kind(q.el) : "nil"] || 0) + 1; } } }
+        const blockers = placed.filter((q) => sat(poly, q.poly));
+        if (!inside(poly) || (pass === 0 ? blockers.length : blockers.some((q) => !q.el || !["sea", "context"].includes(kind(q.el)) || forced(q.el)))) continue;
+        const xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]), nx = Math.min(Math.max(dp.x, Math.min(...xs) + 3), Math.max(...xs) - 3), ny = Math.min(Math.max(dp.y, Math.min(...ys) + 3), Math.max(...ys) - 3);
+        const len = Math.hypot(nx - dp.x, ny - dp.y); if (len < 6) continue;
+        const ux = (ny - dp.y) / len, uy = -(nx - dp.x) / len, lp = [[dp.x + ux * 1.5, dp.y + uy * 1.5], [nx + ux * 1.5, ny + uy * 1.5], [nx - ux * 1.5, ny - uy * 1.5], [dp.x - ux * 1.5, dp.y - uy * 1.5]];
+        if (placed.some((q) => (q.el === null ? q.poly !== legendRect : kind(q.el) === "city") && sat(lp, q.poly))) { log.callFail[txt(t)].line++; continue; }
+        const a = new DOMPoint(dp.x, dp.y).matrixTransform(inv), b = new DOMPoint(nx, ny).matrixTransform(inv), ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        ln.setAttribute("x1", a.x); ln.setAttribute("y1", a.y); ln.setAttribute("x2", b.x); ln.setAttribute("y2", b.y); ln.setAttribute("class", "cityleader");
+        ln.style.cssText = "stroke:#14171c;stroke-width:1.3px;vector-effect:non-scaling-stroke;pointer-events:none"; par.appendChild(ln);
+        for (const q of blockers) { q.el.style.display = "none"; log.dropped.push(txt(q.el) + " (room for " + txt(t) + ")"); placed.splice(placed.indexOf(q), 1); const ix = (log.kept || []).indexOf(txt(q.el)); }
+        placed.push({ poly, el: t }); placed.push({ poly: lp, el: null }); ok = true; dot.style.display = "";
+        if (dot.tagName === "rect") { const w = 9 / k, x = dcx(dot), y = dcy(dot); dot.setAttribute("x", x - w / 2); dot.setAttribute("y", y - w / 2); dot.setAttribute("width", w); dot.setAttribute("height", w); }
+        (log.cities ||= []).push(txt(t) + " [callout]"); break;
+      }
     }
     if (!ok) { if (codeOf.has(t)) droppedCodes.add(codeOf.get(t)); t.style.display = "none"; log.dropped.push(txt(t)); if (kd === "country" || kd === "dispute") (log.lostCountries ||= []).push(txt(t)); }
   }

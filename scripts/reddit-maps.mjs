@@ -67,11 +67,11 @@ Object.assign(PIN_REGIONS, {
     cities: ["Istanbul", "Tehran", "Cairo", "Baghdad", "Riyadh", "Ankara"] },
 });
 Object.assign(PIN_REGIONS, {
-  "south-asia": { dataNote: "Thailand is dotted: WorldPop's 2024 cells for it are faulty, so no density is drawn.", crop: [60, 40, 1590, 1420], maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18,
+  "south-asia": { crop: [60, 40, 1590, 1420], nudge: { "Himalayas": [10, -115] }, maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18,
     keepRanges: ["Himalayas", "Thar Desert", "Karakoram", "Hindu Kush", "Western Ghats", "Deccan Plateau", "Eastern Ghats", "Ganges Plain", "Sulaiman Range", "Aravalli Range", "Balochistan"],
     keepSeas: ["Arabian Sea", "Bay of Bengal", "Indian Ocean"],
     cities: ["Mumbai", "New Delhi", "Kolkata", "Dhaka", "Karachi", "Bengaluru", "Lahore"] },
-  "east-asia": { dataNote: "Thailand is dotted: WorldPop's 2024 cells for it are faulty, so no density is drawn.", crop: [90, 60, 1330, 939], maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, seaFirst: true, seaMinPx: 15,
+  "east-asia": { crop: [100, 110, 1290, 889], legendScale: { terrain: 1.9, population: 1.55 }, ctaPx: 34, compact: 44, cityAlt: true, maxMH: { terrain: 940, population: 880 }, countryPx: 22, contextPx: 18, seaFirst: true, seaMinPx: 15,
     keepRanges: ["Tibetan Plateau", "Gobi Desert", "Taklamakan Desert", "Tian Shan", "Kunlun", "Altai", "Greater Khingan", "Sichuan Basin", "North China Plain", "Loess Plateau", "Qinling", "Yunnan Plateau", "Changbai Mountains"],
     keepSeas: ["Sea of Japan (East Sea)", "East China Sea", "Yellow Sea", "South China Sea", "Philippine Sea", "Pacific Ocean", "Sea of Okhotsk", "Lake Baikal"], keepLakes: ["Lake Baikal"],
     cities: ["Tokyo", "Shanghai", "Beijing", "Seoul", "Guangzhou", "Osaka", "Chongqing", "Taipei"] },
@@ -147,7 +147,7 @@ function jobs(only) {
       url: `file://${ROOT}/maps/${id}/index.html#${kind}`, svgSel: "svg.map-svg", rasterDir: path.join(RASTERS, id), expect: { width: g.width, height: g.height },
       title: `Map of ${regionName(r)}`, sub: kind === "population" ? "Population density" : "Terrain",
       scale: { km, units: (km * g.scale) / 6371 },
-      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], keepRanges: pc.keepRanges || [], keepSeas: pc.keepSeas || [], countryNames: true, view: kind, forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: kind === "population" ? pc.cities || [] : [], legendScale: (typeof pc.legendScale === "object" ? pc.legendScale[kind] : pc.legendScale) || (kind === "population" ? 1.4 : 1.5), maxMH: typeof pc.maxMH === "object" ? pc.maxMH[kind] : pc.maxMH, seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, dataNote: kind === "population" ? pc.dataNote : undefined, offLand: pc.offLand || [], legendInside: pc.legendInside, ...(pc.countryPx ? { countryPx: pc.countryPx, contextPx: pc.contextPx } : {}) },
+      pinterest: { canvas: [1000, 1500], pad: 40, crop: pc.crop || [0, 0, g.width, g.height], keepRanges: pc.keepRanges || [], keepSeas: pc.keepSeas || [], countryNames: true, view: kind, forceNames: pc.forceNames || [], keepLakes: pc.keepLakes || [], keepCities: kind === "population" ? pc.cities || [] : [], legendScale: (typeof pc.legendScale === "object" ? pc.legendScale[kind] : pc.legendScale) || (kind === "population" ? 1.4 : 1.5), maxMH: typeof pc.maxMH === "object" ? pc.maxMH[kind] : pc.maxMH, seaFirst: !!pc.seaFirst, seaMinPx: pc.seaMinPx, nudge: pc.nudge || {}, ...(pc.ctaPx ? { ctaPx: pc.ctaPx } : {}), ...(pc.compact ? { compact: pc.compact } : {}), ...(pc.cityAlt ? { cityAlt: true } : {}), offLand: pc.offLand || [], legendInside: pc.legendInside, ...(pc.countryPx ? { countryPx: pc.countryPx, contextPx: pc.contextPx } : {}) },
     });
   }
   for (const slug of DETAIL_COUNTRIES) list.push({
@@ -399,7 +399,7 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   const items = all.filter((t) => t.style.display !== "none").sort((a, b) => rank(a) - rank(b) || (kind(a) === "range" ? keepOrder(a) - keepOrder(b) : 0) || b.getBBox().width * b.getBBox().height - a.getBBox().width * a.getBBox().height); // countries first (when kept), then ranges, then seas, then the neighbours; the longer names first
   const ring = []; // offsets in pixels, nearest first: a label slides only as far as its kind may (reach)
   for (const r of [0, 8, 14, 20, 28, 36, 46, 58, 72, 90, 110, 130, 155, 180, 205]) for (let a = 0; a < (r ? 16 : 1); a++) { const th = (a * Math.PI) / 8 + 0.2; ring.push([Math.round(r * Math.cos(th)), Math.round(r * 0.75 * Math.sin(th)), r]); }
-  const reach = (kd) => ({ country: 90, dispute: 36, context: 46, sea: 130, city: 40 })[kd] ?? 155;
+  const reach = (kd) => ({ country: 90, dispute: 36, context: 46, sea: 130, city: p.cityAlt ? 26 : 40 })[kd] ?? 155;
   for (const t of items) if (kind(t) === "city") { scaleAbout(t, 1, "anchor"); setPlace(t, Math.max(1, p.cityPx / fsOf(t)), 0, 0); reserved.push({ poly: corners(t, 4), el: t }); t.setAttribute("transform", t.dataset.base); if (!t.dataset.base) t.removeAttribute("transform"); }
   for (const t of items) {
     const kd = kind(t);
@@ -413,9 +413,10 @@ const COMPOSE_TALL = String.raw`(async (p) => {
     for (const kk of [...new Set([targetOf(t), minOf(t)].map((v) => Math.max(1, v / fsOf(t))))]) { // the target size, then the smallest allowed; never smaller than the page's own
       for (const [dx0, dy, rr] of ring) {
         if (rr > (p.offLand.includes(txt(t)) ? 205 : reach(kd))) break;
-        for (const flip of kd === "city" ? [0, 1] : [0]) { // a city's name goes right of its dot, or left of it
-        const dx = dx0 - (flip ? t.getBBox().width * kk + 10 : 0);
-        setPlace(t, kk, dx, dy);
+        for (const flip of kd === "city" && p.cityAlt ? [0, 1, 2] : [0]) { // a city's name goes right of its dot (the dot first, so it never reads as a full stop after the name), with a gap; where that does not fit, centred under the dot or over it
+        const nd = p.nudge[txt(t)] || [0, 0], w = kd === "city" ? t.getBBox().width * kk : 0, dxs = [7 / k, -w / 2, -w / 2][flip], dys = [0, (p.cityPx + 6) / k, -10 / k][flip];
+        const dx = dx0 + nd[0] + (kd === "city" ? dxs : 0);
+        setPlace(t, kk, dx, dy + nd[1] + (kd === "city" ? dys : 0));
         const poly = corners(t, 4);
         if (!inside(poly) || hits(poly, res) || (kd === "sea" && !lakeOk(t) && onLand(t)) || (p.offLand.includes(txt(t)) && onLand(t, [-0.2, 0.1, 0.5, 0.9, 1.2], ownPaths(t)))) continue; // offLand: a small island whose name would hide it sits beside it, in the water
         placed.push({ poly, el: t }); ok = true; const dot = dotOf.get(t); if (dot) { dot.style.display = ""; dot.setAttribute("r", 4.6 / k); dot.style.setProperty("fill", fg, "important"); dot.style.setProperty("stroke", bg, "important"); dot.style.setProperty("stroke-width", 1.8 / k + "px", "important"); } if (dx || dy) log.moved.push(txt(t)); break;
@@ -441,7 +442,6 @@ const COMPOSE_TALL = String.raw`(async (p) => {
   card.appendChild(cta);
   const foot = mk("position:absolute;left:" + PAD + "px;right:" + PAD + "px;bottom:" + p.footBottom + "px");
   const [site, ...rest] = p.credit.split(" · ");
-  if (p.dataNote) { const dn = mk("font-size:" + (p.noteSize - 1) + "px;opacity:0.62;white-space:nowrap;margin-bottom:12px", p.dataNote); foot.append(dn); for (let px = p.noteSize - 1; px > 14 && dn.scrollWidth > MW; px--) dn.style.fontSize = px + "px"; }
   foot.append(mk("font-size:" + p.sitePx + "px;font-weight:700;line-height:1.15", site), mk("font-size:" + p.creditSize + "px;opacity:0.78;white-space:nowrap;margin-top:4px", rest.join(" · ")));
   card.appendChild(foot);
   await new Promise((r) => setTimeout(r, 900));
@@ -452,8 +452,15 @@ const COMPOSE_TALL = String.raw`(async (p) => {
       const gap = Math.max(14, (footTop - mapB - ctaH) / 2); log.gap = Math.round(gap);
       cta.style.top = mapB + gap + "px";
     } else {
-      const gap = Math.max(14, (footTop - mapB - rowH - ctaH) / 3); log.gap = Math.round(gap);
-      row.style.marginTop = gap + "px"; cta.style.top = mapB + gap + rowH + gap + "px";
+      let gap = Math.max(14, (footTop - mapB - rowH - ctaH) / 3); log.gap = Math.round(gap);
+      if (p.compact && gap > p.compact) { // a wide region leaves a lot of height: keep the map, legend, call to action and footer close, and share what is left between the top and the bottom margins
+        const extra = 3 * (gap - p.compact), up = extra / 2;
+        head.style.paddingTop = p.top + up + "px"; foot.style.bottom = p.footBottom + up + "px";
+        gap = p.compact; log.shiftedBy = Math.round(up);
+        row.style.marginTop = gap + "px"; cta.style.top = mapB + up + gap + rowH + gap + "px";
+      } else {
+        row.style.marginTop = gap + "px"; cta.style.top = mapB + gap + rowH + gap + "px";
+      }
     }
   }
   const r = card.getBoundingClientRect(), rb = row.getBoundingClientRect(), fb = foot.getBoundingClientRect();
@@ -483,7 +490,7 @@ async function render(chrome, job) {
   return { file, size: `${Math.round(m.w * k)}x${Math.round(m.h * k)}` };
 }
 
-const PIN = { top: 40, gap: 22, minPx: 22, targetPx: 24, legendScale: 1.5, footBottom: 34, creditSize: 26, noteSize: 22, titlePx: 88, subPx: 40, sitePx: 38, countryNames: false, countryPx: 26, contextPx: 21, cityPx: 22, ctaPx: 31, cta: "Population, terrain and political maps of every region", keepCities: [], offLand: [], forceNames: [], keepLakes: [],
+const PIN = { top: 40, gap: 22, minPx: 22, targetPx: 24, legendScale: 1.5, footBottom: 34, creditSize: 26, noteSize: 22, titlePx: 88, subPx: 40, sitePx: 38, countryNames: false, countryPx: 26, contextPx: 21, cityPx: 22, ctaPx: 31, cta: "Population, terrain and political maps of every region", keepCities: [], offLand: [], nudge: {}, forceNames: [], keepLakes: [],
   keepRanges: ["Alps", "Scandinavian Mountains", "Carpathians", "Pyrenees"], keepSeas: ["Mediterranean Sea", "North Sea", "Norwegian Sea", "Baltic Sea", "Barents Sea", "Black Sea"] };
 // The tall pin: composed at exactly canvas size, photographed at twice that and scaled down to canvas size (sharper text than drawing at 1x).
 async function renderTall(chrome, job) {

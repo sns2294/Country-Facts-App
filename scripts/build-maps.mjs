@@ -313,6 +313,7 @@ const REGIONS = {
     names: { GRL: "Greenland (Kingdom of Denmark)", BMU: "Bermuda (United Kingdom)", SPM: "Saint Pierre and Miquelon (France)" },
     parent: { PRI: "USA", VIR: "USA" },
     context: ["RUS", "CUB", "BHS", "JAM", "HTI", "DOM", "BLZ", "GTM", "HND", "SLV", "NIC", "ISL"],
+    poster: "https://www.etsy.com/listing/4645937671", // the 18×24 print of this map, linked under it
     inset: { region: "north-america-hawaii", margin: 14, title: "Hawaii (United States)" },
     extraPoints: { BMU: { name: "Bermuda (United Kingdom)", lat: 32.31, lon: -64.75, gap: 12 }, SPM: { name: "Saint Pierre and Miquelon (France)", lat: 46.9, lon: -56.3, gap: 12 } },
     width: 1650, lon0: -97, lat0: 52,
@@ -1850,7 +1851,7 @@ ${INDEXABLE ? "" : `  <meta name="robots" content="noindex" />\n`}  <meta proper
       <p class="map-hint"><span class="hint-touch">Tap the map to open it full size, then pinch to zoom.</span><span class="hint-mouse">Click the map to open it full screen, then scroll to zoom and drag to move.</span></p>
       ${TH ? TH.tabs + "\n      " : ""}<button type="button" class="map-open" id="map-open" style="--ratio:${(WIDTH / HEIGHT).toFixed(4)}" aria-label="Open the map full size">
   ${svg}
-      </button>
+      </button>${R.poster ? `\n      <p class="map-poster"><a href="${R.poster}" target="_blank" rel="noopener">Get this map as an 18×24 poster →</a></p>` : ""}
       <p class="map-note">Borders: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a> (public domain). Capital cities: Natural Earth populated places. ${R.noteExtra}</p>${TH ? "\n      " + TH.note : ""}
     </section>
   <div class="map-viewer" id="map-viewer" role="dialog" aria-modal="true" aria-label="Map of ${R.name}, full size" hidden>

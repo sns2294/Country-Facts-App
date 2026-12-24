@@ -1193,6 +1193,21 @@ main {
   color: var(--text);
 }
 
+/* Four items need closer spacing on phones to stay on one line. */
+@media (max-width: 420px) {
+  .section-nav,
+  .section-nav [role="tablist"] {
+    gap: 1.5rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .section-nav,
+  .section-nav [role="tablist"] {
+    gap: 1rem;
+  }
+}
+
 .site-footer {
   max-width: 1100px;
   margin: 0 auto;

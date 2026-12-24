@@ -42,7 +42,9 @@
 .maps-page .map-lede { margin: 0 0 1rem; color: var(--text-muted); line-height: 1.5; }
 .maps-page .map-note { margin: 1rem 0 0; color: var(--text-muted); font-size: 0.8rem; line-height: 1.5; }
 .maps-page .map-note a { color: inherit; }
-.maps-page .map-poster { margin: 0.75rem 0 0; text-align: center; font-size: 0.9rem; }
+/* The poster is of the terrain view: its link shows on that tab only. visibility, not display, so its line is always reserved and nothing moves. */
+.maps-page .map-poster { margin: 0.75rem 0 0; text-align: center; font-size: 0.9rem; visibility: hidden; }
+.maps-page .map-open:has(.map-svg[data-view="terrain"]) + .map-poster { visibility: visible; }
 .maps-page .map-poster a { color: var(--accent); text-decoration: none; }
 .maps-page .map-poster a:hover, .maps-page .map-poster a:focus-visible { text-decoration: underline; }
 /* On a phone the map keeps a readable size and scrolls sideways instead of shrinking its labels. */

@@ -984,6 +984,7 @@ const siteNav = (up, current) => `<nav class="section-nav" aria-label="Site sect
       <a href="${up}">Explore</a>
       <a href="${up}?section=quiz">Quiz</a>
       <a href="${up}maps/"${current === "maps" ? ' aria-current="page"' : ""}>Maps</a>
+      <a href="https://www.etsy.com/shop/CountryFacts" target="_blank" rel="noopener">Posters&nbsp;<span aria-hidden="true">&#8599;&#xFE0E;</span></a>
     </nav>`;
 
 // `absolute` is for the 404 page, which GitHub Pages serves at any address: its links and files are written from the site root URL, it has no

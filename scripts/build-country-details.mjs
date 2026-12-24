@@ -1025,7 +1025,7 @@ ${sourcesHtml}
       <a href="https://www.worldpop.org" target="_blank" rel="noopener">WorldPop</a>,
       <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank" rel="noopener">NOAA ETOPO 2022</a>.
     </p>
-    <p class="footer-feedback"><a href="../../../maps/">Maps</a> <span aria-hidden="true">·</span> <a href="mailto:hello@countryfacts.app">Send feedback</a> <span aria-hidden="true">·</span> <a href="https://ko-fi.com/countryfacts" target="_blank" rel="noopener">☕ Support Country Facts</a></p>
+    <p class="footer-feedback"><a href="../../../maps/">Maps</a> <span aria-hidden="true">·</span> <a href="https://www.etsy.com/shop/CountryFacts" target="_blank" rel="noopener">Posters&nbsp;<span aria-hidden="true">&#8599;&#xFE0E;</span></a> <span aria-hidden="true">·</span> <a href="mailto:hello@countryfacts.app">Send feedback</a> <span aria-hidden="true">·</span> <a href="https://ko-fi.com/countryfacts" target="_blank" rel="noopener">☕ Support Country Facts</a></p>
   </footer>
   <script>${imageScript}</script>
   <script>${viewer("pol")}</script>

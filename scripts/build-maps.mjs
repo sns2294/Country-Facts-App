@@ -1872,7 +1872,7 @@ ${INDEXABLE ? "" : `  <meta name="robots" content="noindex" />\n`}  <meta proper
       Data:
       <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a>${TH ? "," + TH.credit : "."}
     </p>
-    <p class="footer-feedback"><a href="mailto:hello@countryfacts.app">Send feedback</a> <span aria-hidden="true">·</span> <a href="https://ko-fi.com/countryfacts" target="_blank" rel="noopener">☕ Support Country Facts</a></p>
+    <p class="footer-feedback"><a href="https://www.etsy.com/shop/CountryFacts" target="_blank" rel="noopener">Posters&nbsp;<span aria-hidden="true">&#8599;&#xFE0E;</span></a> <span aria-hidden="true">·</span> <a href="mailto:hello@countryfacts.app">Send feedback</a> <span aria-hidden="true">·</span> <a href="https://ko-fi.com/countryfacts" target="_blank" rel="noopener">☕ Support Country Facts</a></p>
   </footer>
   <script>${R.coarse ? viewerSnippet({ coarseBelow: R.coarseBelow }) : VIEWER_SNIPPET}</script>
   <script>${TOGGLE_SNIPPET}</script>

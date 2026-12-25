@@ -14,6 +14,7 @@
 //   3. build-maps.mjs            the regional map pages
 //   4. build-density-map.mjs     the population density map
 //   5. build-map-thumbs.mjs      the hub's card pictures, drawn from those pages
+//      build-country-of-day.mjs  the homepage's country-of-the-day list
 //   6. stamp-version.mjs         cache-busting version strings (before the pages: index.html carries them, and sitemap.xml
 //                                dates a page by its content)
 //   7. build-pages.mjs           country pages, hub, 404, preview images, sitemap.xml, robots.txt
@@ -39,7 +40,7 @@ const script = (name, ...args) => run(process.execPath, [path.join("scripts", na
 
 let touched = false; // whether the working tree may differ from the start
 let step = 0;
-const TOTAL = 14;
+const TOTAL = 16;
 
 // Puts the working tree back exactly as it was: it started clean, so everything now changed or new came from this run.
 function restore() {
@@ -113,6 +114,7 @@ stepRun('Set "indexable": true in site.config.json', () => {
 stepRun("Regional maps (build-maps.mjs)", () => script("build-maps.mjs"));
 stepRun("Population density map (build-density-map.mjs)", () => script("build-density-map.mjs"));
 stepRun("Hub thumbnails (build-map-thumbs.mjs)", () => script("build-map-thumbs.mjs"));
+stepRun("Country of the day list (build-country-of-day.mjs)", () => script("build-country-of-day.mjs"));
 stepRun("Version strings (stamp-version.mjs)", () => script("stamp-version.mjs"));
 stepRun("Pages, 404, previews, sitemap.xml, robots.txt (build-pages.mjs)", () => script("build-pages.mjs", "--no-map-builds"));
 
@@ -120,6 +122,7 @@ stepRun("Pages, 404, previews, sitemap.xml, robots.txt (build-pages.mjs)", () =>
 stepRun("stamp-version.mjs --check", () => script("stamp-version.mjs", "--check"));
 stepRun("build-map-thumbs.mjs --check", () => script("build-map-thumbs.mjs", "--check"));
 stepRun("build-pages.mjs --check (also rebuilds the map pages to prove them current)", () => script("build-pages.mjs", "--check"));
+stepRun("build-country-of-day.mjs --check", () => script("build-country-of-day.mjs", "--check"));
 stepRun("check-insets.mjs", () => script("check-insets.mjs"));
 stepRun("check-disputed.mjs", () => script("check-disputed.mjs"));
 stepRun("check-borders.mjs", () => script("check-borders.mjs"));

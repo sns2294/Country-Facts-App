@@ -1,6 +1,6 @@
 // Adds content-hash version strings to the URLs of the files the page loads, so
 // a changed file always gets a new URL and is never served from an old cache:
-//   - index.html: ?v=<hash> on style.css and the app's own scripts
+//   - index.html: ?v=<hash> on the stylesheets and the app's own scripts
 //   - app.js: DATA_VERSION, appended to the data and map fetches
 // A file that hasn't changed keeps its URL, so caching still works as before
 // (on GitHub Pages too). Run it after changing any of those files, before
@@ -25,11 +25,12 @@ const DATA_VERSION_RE = /(const DATA_VERSION = ")[0-9a-f]*(")/;
 const DATA_FILES = [
   "data/countries.json",
   "data/meta.json",
+  "data/country-of-day.json",
   "data/countries-50m.json",
   "data/countries-50m-full.json",
   "world-map.svg",
 ];
-const HTML_ASSETS = ["style.css", "shape-rules.js", "country-text.js", "language-quiz.js", "app.js"];
+const HTML_ASSETS = ["style.css", "home-card.css", "shape-rules.js", "country-text.js", "language-quiz.js", "app.js"];
 
 const dataVersion = hash(...DATA_FILES.map(read));
 

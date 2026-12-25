@@ -41,7 +41,7 @@ Requires Node 18+ (no npm install needed):
 node scripts/update-data.mjs
 ```
 
-This downloads everything, builds the files in a staging folder, and only replaces `data/` if every source succeeded — a failed run leaves the existing data untouched. It writes `data/meta.json`, which drives the "Data last updated" line in the page footer. Commit the changed `data/` files to publish the refresh.
+This downloads everything, builds the files in a staging folder, and only replaces `data/` if every source succeeded — a failed run leaves the existing data untouched. It writes `data/meta.json`, which drives the "Data last updated" line in the page footer. Then run `node scripts/build-country-of-day.mjs` (the homepage's country of the day; `--check` says whether it is needed) and `node scripts/stamp-version.mjs`. Commit the changed `data/` files to publish the refresh.
 
 ## Why I built it
 I've always liked flipping through the CIA World Factbook, and wanted an interactive version of that experience I could explore and quiz myself with. Built with [Claude Code](https://www.anthropic.com/claude-code) as a hands-on way to learn AI-assisted development.

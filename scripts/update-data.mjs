@@ -60,8 +60,10 @@ const LANGUAGE_FIXES = {
 
 // Capital names where countries.dev uses an older spelling. Keyed by alpha2 code. Mongolia: countries.dev says "Ulan Bator"; the CIA
 // World Factbook (east-n-southeast-asia/mg.json, Government > Capital > name) writes "Ulaanbaatar", the modern standard spelling. The
-// map labels come from map-data/capitals.json, which carries the same spelling.
+// map labels come from map-data/capitals.json, which carries the same spelling. Kazakhstan: countries.dev still says "Nur-Sultan"; the
+// capital was renamed back to Astana in 2022.
 const CAPITAL_NAME_OVERRIDES = {
+  KZ: "Astana",
   MN: "Ulaanbaatar",
 };
 

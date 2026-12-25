@@ -6,8 +6,13 @@ set -e
 ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT"
 
+# The country-of-the-day list must match the data and facts it is built from.
+if git diff --cached --name-only | grep -qE '^(data/(countries\.json|countries-50m\.json|country-of-day\.json)|country-text\.js|scripts/(build-country-of-day\.mjs|instagram/(data\.mjs|fact-overrides\.json)))$'; then
+  node scripts/build-country-of-day.mjs --check
+fi
+
 # Nothing to do unless a file the stamp reads is part of this commit.
-git diff --cached --name-only | grep -qE '^(app\.js|index\.html|style\.css|shape-rules\.js|country-text\.js|language-quiz\.js|world-map\.svg|data/(countries|meta|countries-50m|countries-50m-full)\.json)$' || exit 0
+git diff --cached --name-only | grep -qE '^(app\.js|index\.html|style\.css|home-card\.css|shape-rules\.js|country-text\.js|language-quiz\.js|world-map\.svg|data/(countries|meta|country-of-day|countries-50m|countries-50m-full)\.json)$' || exit 0
 
 # The stamp rewrites app.js and index.html. If either has changes that aren't
 # staged, adding them here would sneak those changes into the commit, so stop.

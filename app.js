@@ -1,10 +1,11 @@
 (() => {
   // Content hash of the data and map files, stamped by scripts/stamp-version.mjs.
   // Added to their URLs so a changed file is never served from an old cache.
-  const DATA_VERSION = "3cc2b003";
+  const DATA_VERSION = "4e1fcbbb";
   const versioned = (url) => `${url}?v=${DATA_VERSION}`;
   const COUNTRIES_URL = versioned("data/countries.json");
   const META_URL = versioned("data/meta.json");
+  const COUNTRY_OF_DAY_URL = versioned("data/country-of-day.json");
   const DARK_MODE_KEY = "countryFactsApp.darkMode";
 
   const countryInput = document.getElementById("country-input");
@@ -484,11 +485,67 @@
     const borderCountries = await getBorderCountries(country);
     if (selection !== latestSelection) return;
     renderCountry(country, borderCountries);
+    dismissCountryOfDay();
     selectedCode = country.alpha2Code;
     syncSelection({ recenter });
     scrollIntoViewOnPhone(factCard);
     shownCountryName = country.name;
     setStatus(`Showing facts for ${nameWithThe(country)}.`);
+  }
+
+  // "Country of the day", under the search box until the visitor picks a country. The list and its facts are built by
+  // scripts/build-country-of-day.mjs; the visitor's own calendar date picks the entry, so no server is involved.
+  const countryOfDaySlot = document.getElementById("cod-slot");
+
+  function dismissCountryOfDay() {
+    countryOfDaySlot.hidden = true;
+  }
+
+  function countryOfDayIndex(start, length, now = new Date()) {
+    const days = (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.parse(start)) / 86400000;
+    return ((days % length) + length) % length;
+  }
+
+  async function showCountryOfDay() {
+    if (countryOfDaySlot.hidden) return;
+    try {
+      const [res, { byCode }] = await Promise.all([fetch(COUNTRY_OF_DAY_URL), loadCountryData()]);
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+      const { start, countries } = await res.json();
+      const entry = countries[countryOfDayIndex(start, countries.length)];
+      const country = byCode.get(entry.code);
+      const name = getBorderDisplayName(country.name);
+      countryOfDaySlot.innerHTML = `
+        <section class="fact-card cod-card" aria-labelledby="cod-name">
+          <p class="cod-label"><span aria-hidden="true">🌍</span> Country of the day</p>
+          <div class="card-header">
+            <img class="flag" src="${country.flags.svg}" alt="Flag of ${nameWithThe(country)}" />
+            <h2 id="cod-name">${name}</h2>
+          </div>
+          <div class="card-body">
+            <dl class="stats-grid">
+              <div class="stat"><dt>Capital</dt><dd>${country.capital}</dd></div>
+              <div class="stat"><dt>Population</dt><dd>${formatPopulation(country.population)}${country.populationYear ? ` <span class="stat-note">(${country.populationYear})</span>` : ""}</dd></div>
+            </dl>
+            <p class="cod-fact"><strong>Did you know?</strong> ${entry.fact}</p>
+            <div class="cod-actions">
+              <button type="button" class="quiz-btn-primary" data-action="facts">See full facts &rarr;</button>
+              <button type="button" class="quiz-btn-secondary" data-action="map">Show on map</button>
+            </div>
+          </div>
+        </section>`;
+      countryOfDaySlot.addEventListener("click", async (evt) => {
+        const action = evt.target.closest("button")?.dataset.action;
+        if (!action) return;
+        if (action === "map") setView("map");
+        await selectCountryByCode(country.alpha2Code, { recenter: true });
+        // On a phone the pick scrolls to the fact card; someone who asked for the map is taken to the map instead.
+        if (action === "map") scrollIntoViewOnPhone(mapSection);
+      });
+    } catch (err) {
+      // The card is an extra: on failure its space stays empty, so nothing moves.
+      console.error("Failed to show the country of the day:", err);
+    }
   }
 
   // The typed name fits more than one country: ask which, with a button each.
@@ -3352,4 +3409,5 @@
   showDataDate();
   showQuizScreen("mode", true);
   applyUrlParams();
+  showCountryOfDay();
 })();

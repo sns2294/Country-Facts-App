@@ -1,0 +1,80 @@
+/* The homepage's "Country of the day" card (app.js fills it). It takes its look from .fact-card in style.css; only what differs is
+   here, so style.css, whose version stamp every country page carries, is left alone. */
+
+/* The space is held from the first paint, so nothing below moves when the card is filled in. Sized for the tallest of all the
+   entries at each screen width (357px at 430 and up, 388 at 390, 436 at 360, 471 at 320), with a little to spare. */
+.cod-slot {
+  width: 100%;
+  max-width: 420px;
+  min-height: 23rem;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 429px) {
+  .cod-slot {
+    min-height: 26rem;
+  }
+}
+
+@media (max-width: 389px) {
+  .cod-slot {
+    min-height: 28rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .cod-slot {
+    min-height: 30.5rem;
+  }
+}
+
+.fact-card.cod-card {
+  max-width: none;
+  margin: 0;
+}
+
+.cod-card .cod-label {
+  margin: 0;
+  padding: 0.75rem 1.25rem 0;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cod-card .card-header {
+  padding: 0.75rem 1.25rem 1rem;
+}
+
+.cod-card .card-body {
+  padding: 1.25rem;
+}
+
+.cod-card .stats-grid {
+  margin-bottom: 1rem;
+}
+
+.cod-card .cod-fact {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.cod-card .cod-fact strong {
+  display: block;
+}
+
+.cod-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.cod-actions button {
+  flex: 1 1 9rem;
+  align-self: stretch;
+  font-family: inherit;
+  padding-inline: 0.6rem;
+  white-space: nowrap;
+}

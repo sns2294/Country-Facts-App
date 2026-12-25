@@ -196,7 +196,8 @@ for (const [code, text] of Object.entries(factOverrides)) {
   const c = all.find((x) => x.alpha3Code === code);
   if (!c) throw new Error(`fact-overrides.json: no country with code "${code}"`);
   if (typeof text !== "string" || !text.trim() || text.length > OVERRIDE_MAX) throw new Error(`fact-overrides.json: the fact for ${code} must be a string of 1-${OVERRIDE_MAX} characters`);
-  if (!text.toLowerCase().includes(nameOf(c).toLowerCase())) throw new Error(`fact-overrides.json: the fact for ${code} must name ${nameOf(c)}, so the caption hook reads on its own`);
+  const names = [nameOf(c), c.capital, c.demonym].filter(Boolean);
+  if (!names.some((n) => text.toLowerCase().includes(n.toLowerCase()))) throw new Error(`fact-overrides.json: the fact for ${code} must name ${nameOf(c)}, its capital or its people, so the caption hook reads on its own`);
 }
 export function funFact(c) {
   if (factOverrides[c.alpha3Code]) return factOverrides[c.alpha3Code];

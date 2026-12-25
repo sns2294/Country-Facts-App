@@ -1193,6 +1193,19 @@ main {
   color: var(--text);
 }
 
+/* The external-link arrow beside "Posters". The text glyph comes from a fallback font and hangs below the baseline, so it is
+   drawn instead: an empty inline box sits with its bottom on the baseline, about as tall as the capitals. */
+.section-nav a span[aria-hidden="true"] {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  overflow: hidden;
+  font-size: 0;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M.8 9.2 8.8 1.2M2.5 1H9v6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M.8 9.2 8.8 1.2M2.5 1H9v6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
 /* Four items need closer spacing on phones to stay on one line. */
 @media (max-width: 420px) {
   .section-nav,
@@ -1272,6 +1285,22 @@ main {
     grid-template-columns: minmax(0, 1fr) 380px;
     gap: 2rem;
     align-items: start;
+  }
+
+  /* One left edge on the app page: title, tabs, view switch and picker all start where the header does, and the fact panel
+     ends where the header does. */
+  main:has(> .explore-section) .section-nav {
+    justify-content: flex-start;
+    max-width: none;
+  }
+
+  .explore-picker,
+  .search-section {
+    align-items: flex-start;
+  }
+
+  #map-container {
+    margin: 0;
   }
 
   .fact-panel {

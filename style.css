@@ -1287,6 +1287,11 @@ main {
     align-items: start;
   }
 
+  /* A page with a scrollbar and one without keep the same left edge (country-page.css does the same for the static pages). */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   /* One left edge on the app page: title, tabs, view switch and picker all start where the header does, and the fact panel
      ends where the header does. */
   main:has(> .explore-section) .section-nav {

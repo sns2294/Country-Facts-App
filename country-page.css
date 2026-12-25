@@ -478,3 +478,41 @@ a.hub-card .hub-card-title::after {
 .not-found-links a {
   text-decoration: none;
 }
+
+/* Desktop: the tabs sit exactly where the app page has them, so they do not move from page to page. The page takes the app's
+   full width, its content keeps its own narrower column, and the header gets the height of the app's "Browse all countries" line. */
+@media (min-width: 1024px) {
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  .country-page:has(> .section-nav) {
+    --column: 772px;
+    max-width: var(--content-max);
+    width: 100%;
+  }
+
+  .country-page.maps-hub:has(> .section-nav) {
+    --column: 1052px;
+    max-width: var(--content-max);
+  }
+
+  .country-page:has(> .section-nav) > :not(.section-nav) {
+    width: 100%;
+    max-width: var(--column);
+    margin-inline: auto;
+  }
+
+  .country-page > .section-nav {
+    justify-content: flex-start;
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  body:has(> main > .section-nav) .app-header-text::after {
+    content: "\200b";
+    margin-top: 0.15rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+}

@@ -34,14 +34,42 @@ Notes on how the Factbook data is used:
 
 The 3D globe uses [globe.gl](https://github.com/vasturiano/globe.gl) 2.46.2 and [topojson-client](https://github.com/topojson/topojson-client) 3.1.0, copied into `vendor/` so nothing loads from a CDN. `vendor/polygon-clipping.umd.min.js` ([polygon-clipping](https://github.com/mfogel/polygon-clipping) 0.15.7, MIT) is used only by the build scripts, to cut disputed areas out of the countries that administer them; no page loads it.
 
-## Refreshing the data
-Requires Node 18+ (no npm install needed):
+## How to refresh the data
+A refresh is run by hand. You need Node 18+ (no npm install) and Google Chrome, which draws the thumbnails and preview images. Start from a clean working tree on a new branch, and run the steps in this order, stopping at the first failure:
 
 ```
+# 1. Download. Replaces only its own files in data/, and only if every source worked and the disputed-area check passes.
 node scripts/update-data.mjs
+node scripts/update-density.mjs          # data/population-density.json
+
+# 2. Rebuild everything made from the data.
+node scripts/build-country-of-day.mjs    # the homepage's country of the day
+node scripts/build-maps.mjs              # regional maps
+node scripts/build-density-map.mjs       # population density map
+node scripts/build-map-thumbs.mjs        # the maps hub's card pictures
+node scripts/stamp-version.mjs           # cache-busting versions (before the pages, which are dated by content)
+node scripts/build-pages.mjs             # country pages, hub, 404.html, og/ preview images, sitemap.xml, robots.txt, scripts/sitemap-lastmod.json
+node scripts/build-country-details.mjs   # the "in more detail" pages
+
+# 3. Check.
+node scripts/stamp-version.mjs --check
+node scripts/build-country-of-day.mjs --check
+node scripts/build-map-thumbs.mjs --check
+node scripts/build-pages.mjs --check
+node scripts/check-disputed.mjs
+node scripts/check-insets.mjs
+node scripts/check-borders.mjs
+node scripts/check-links.mjs
+node scripts/check-country-details.mjs
+node scripts/check-regional-thematic.mjs
 ```
 
-This downloads everything, builds the files in a staging folder, and only replaces `data/` if every source succeeded — a failed run leaves the existing data untouched. It writes `data/meta.json`, which drives the "Data last updated" line in the page footer. Then run `node scripts/build-country-of-day.mjs` (the homepage's country of the day; `--check` says whether it is needed) and `node scripts/stamp-version.mjs`. Commit the changed `data/` files to publish the refresh.
+Then:
+- Read `git diff data/countries.json` and the update log. Some facts are typed into text that a rebuild does not rewrite (`scripts/instagram/fact-overrides.json`, the write-ups in `map-data/country-details/`), so check them against changed figures. `update-data.mjs` does not regenerate `world-map.svg`.
+- Look at the site (`node scripts/serve.mjs`).
+- Commit by path (`data/`, `country/`, `maps/`, `og/`, `404.html`, `index.html`, `app.js`, `sitemap.xml`, `robots.txt`, `scripts/sitemap-lastmod.json`). Publishing is the merge and push.
+
+Rules a refresh keeps: disputed areas stay neutral (`update-data.mjs` runs `check-disputed.mjs` on the new shapes and stops if a country covers one), and Denmark's government type and religion shares are fixed by `GOVERNMENT_OVERRIDES` and `RELIGION_OVERRIDES` in `update-data.mjs` (the log says when a source now differs).
 
 ## Why I built it
 I've always liked flipping through the CIA World Factbook, and wanted an interactive version of that experience I could explore and quiz myself with. Built with [Claude Code](https://www.anthropic.com/claude-code) as a hands-on way to learn AI-assisted development.

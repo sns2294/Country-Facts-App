@@ -958,6 +958,14 @@ main {
   color: var(--wrong);
 }
 
+/* Phones, either way up: a 44px touch target, like the site's others. */
+@media (max-width: 700px), (pointer: coarse) and (max-height: 500px) {
+  .quiz-exit-btn {
+    min-height: 44px;
+    padding-inline: 0.8rem;
+  }
+}
+
 .quiz-prompt {
   text-align: center;
 }
@@ -1554,7 +1562,7 @@ main {
 
   /* Geography: the globe takes the full height the screen allows. */
   .quiz-geo-question {
-    grid-template-columns: min(calc(var(--lp-height) - 3.9rem), calc(100% - 20rem)) minmax(0, 1fr);
+    grid-template-columns: min(calc(var(--lp-height) - 5.05rem), calc(100% - 20rem)) minmax(0, 1fr);
   }
 
   .quiz-geo-question > * {

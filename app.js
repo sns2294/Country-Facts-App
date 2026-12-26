@@ -2120,7 +2120,10 @@
         });
 
         const keepInContainer = [loadingEl, zoomInBtn?.parentElement].filter(Boolean);
-        globe = Globe()(container)
+        // Sized to the panel before it is mounted: otherwise the canvas is first drawn at the window's size and then jumps to the panel's.
+        globe = Globe();
+        resize();
+        globe(container)
           .showAtmosphere(true)
           .atmosphereAltitude(0.15)
           .polygonsData(features)

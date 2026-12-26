@@ -377,7 +377,9 @@ function cutTopologyDisputed(topology, cut) {
 
 // Mutates the topology; returns the names of the shapes it added.
 // With { disputed: false } the disputed areas stay inside their owners (the "uncut" atlas the regional maps read).
-export function splitTopology(topology, { disputed = true } = {}) {
+// With { areaCuts: false } the polygon-difference cuts (Kashmir) are left for a later cutDisputedAreas() call: simplifying
+// a topology after that cut moves the owners' outlines back over the area, so it has to come after simplification.
+export function splitTopology(topology, { disputed = true, areaCuts = disputed } = {}) {
   const geometries = topology.objects.countries.geometries;
   const arcs = decodeArcs(topology);
   const added = [];
@@ -408,8 +410,13 @@ export function splitTopology(topology, { disputed = true } = {}) {
   }
   for (const cut of MERIDIAN_CUTS) if (cutTopologyByMeridian(topology, cut)) added.push(cut.name);
   for (const cut of PARALLEL_CUTS) if (cutTopologyByParallel(topology, cut)) added.push(cut.name);
-  if (disputed) for (const cut of DISPUTED_CUTS) if (cutTopologyDisputed(topology, cut)) added.push(cut.name);
+  if (areaCuts) added.push(...cutDisputedAreas(topology));
   return added;
+}
+
+// Cuts the DISPUTED_CUTS areas out of their owners; returns the names cut (none if already done).
+export function cutDisputedAreas(topology) {
+  return DISPUTED_CUTS.filter((cut) => cutTopologyDisputed(topology, cut)).map((cut) => cut.name);
 }
 
 // ---- world-map.svg ----

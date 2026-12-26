@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Checks that the disputed areas are neutral in the data every surface reads (data/countries-*.json, world-map.svg):
-// no point inside an area that has no settled owner belongs to a country, and no country keeps more than a sliver of the
-// Kashmir area. Read-only; run it after any change to the shapes or a data refresh. Exits 1 on a failure.
+// no point inside an area that has no settled owner belongs to a country, no country keeps more than a sliver of the
+// Kashmir area, and the neutral shapes are still marked neutral (shape-rules.js, world-map.svg). Read-only; run it after any change to the shapes or a data refresh. Exits 1 on a failure.
 //
 //   node scripts/check-disputed.mjs
+//   node scripts/check-disputed.mjs --data=<dir>   # check the shapes in another folder (update-data.mjs's staging)
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { DISPUTED_CUTS } from "./split-territories.mjs";
 
@@ -14,7 +16,9 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const topojson = require(path.join(ROOT, "vendor/topojson-client.min.js"));
 const pc = require(path.join(ROOT, "vendor/polygon-clipping.umd.min.js"));
-const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+const read = (f) => fs.readFileSync(path.resolve(ROOT, f), "utf8");
+const DATA = (process.argv.find((a) => a.startsWith("--data=")) || "").slice(7) || "data";
+const atlasFile = (name) => path.join(DATA, name);
 
 // [name, lon, lat, neutral shape that must hold it, or null where an atlas does not draw it]
 const POINTS = [
@@ -60,9 +64,9 @@ function shapesOfSvg() {
 }
 
 const sources = [
-  ["data/countries-50m.json", shapesOfAtlas("data/countries-50m.json"), "50m"],
-  ["data/countries-50m-full.json", shapesOfAtlas("data/countries-50m-full.json"), "50m"],
-  ["data/countries-10m.json", shapesOfAtlas("data/countries-10m.json"), "10m"],
+  ["countries-50m.json", shapesOfAtlas(atlasFile("countries-50m.json")), "50m"],
+  ["countries-50m-full.json", shapesOfAtlas(atlasFile("countries-50m-full.json")), "50m"],
+  ["countries-10m.json", shapesOfAtlas(atlasFile("countries-10m.json")), "10m"],
   ["world-map.svg", shapesOfSvg(), "50m"],
 ];
 const kashmir = DISPUTED_CUTS.find((c) => c.name === "Kashmir");
@@ -84,6 +88,13 @@ for (const [file, shapes, scale] of sources) {
   const k = shapes.get("Kashmir");
   const kArea = (k || []).reduce((a, p) => a + area(p[0]), 0);
   if (!k || kArea < 20) fail(`${file}: the Kashmir shape is missing or too small (${kArea.toFixed(2)} square degrees)`);
+}
+// The shapes above are only neutral if the pages are told so.
+const rules = { window: {} };
+vm.runInNewContext(read("shape-rules.js"), rules);
+for (const name of ["Kashmir", "Southern Kuril Islands"]) {
+  if (rules.window.SHAPE_RULES[name]?.neutral !== true) fail(`shape-rules.js: "${name}" is not marked neutral`);
+  if (!new RegExp(`<path class="[^"]*\\bdisputed\\b[^"]*" data-name="${name}"`).test(read("world-map.svg"))) fail(`world-map.svg: "${name}" is not drawn as disputed`);
 }
 console.log(`disputed areas checked in ${sources.length} files: ${failures ? failures + " failure(s)" : "OK"}`);
 process.exit(failures ? 1 : 0);

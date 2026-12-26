@@ -8,7 +8,10 @@
 // Requires Node 18+ and a `tar` binary (macOS, Linux, Windows 10+ all ship one).
 // Everything is built in a staging folder first; ./data is only replaced if
 // every source downloaded and validated, so a failed run never leaves the
-// site with partial data.
+// site with partial data. Only the files this script writes are replaced:
+// data/ also holds files built by other scripts, which it must not touch.
+//
+// This is step 1 of a refresh; see "How to refresh the data" in README.md.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -16,12 +19,21 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { simplifyTopology } from "./simplify-topology.mjs";
-import { splitTopology, TERRITORY_PARENTS } from "./split-territories.mjs";
+import { splitTopology, cutDisputedAreas, TERRITORY_PARENTS } from "./split-territories.mjs";
 import { loadTerritoryFacts, applyTerritoryFacts } from "./territory-facts.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = path.join(ROOT, "data");
 const STAGING_DIR = path.join(ROOT, "data.staging");
+// The files in data/ this script owns, besides the flags named in countries.json.
+const OWNED_FILES = [
+  "countries.json",
+  "countries-50m.json",
+  "countries-50m-full.json",
+  "countries-10m.json",
+  "countries-10m-uncut.json",
+  "meta.json",
+];
 
 const SOURCES = {
   countries: "https://countries.dev/countries",
@@ -122,6 +134,20 @@ const LANGUAGE_LIST_OVERRIDES = {
   NF: ["English", "Norfolk"],
   // cq.json: "Chamorro (official) 24.1%, English (official) 17%, ... (includes Carolinian (official) ..."
   MP: ["English", "Chamorro", "Carolinian"],
+};
+
+// Values the site has settled on, which replace whatever the sources say on every
+// refresh. Keyed by alpha2 code. A source that now differs is reported in the log.
+// Denmark: government type and religion shares as published on the site.
+const GOVERNMENT_OVERRIDES = {
+  DK: "parliamentary constitutional monarchy",
+};
+const RELIGION_OVERRIDES = {
+  DK: [
+    { name: "Christianity", pct: 71.4 },
+    { name: "Non-religious", pct: 24.3 },
+    { name: "Islam", pct: 4.3 },
+  ],
 };
 
 // Gaps neither countries.dev nor the Factbook fills. Keyed by alpha2 code; each
@@ -288,6 +314,32 @@ const MAX_GOVERNMENT_LENGTH = 90;
 
 function log(msg) {
   console.log(msg);
+}
+
+// The override for this country if there is one (saying so when the source disagrees), else the source's value.
+function withOverride(overrides, iso2, field, sourced) {
+  if (!(iso2 in overrides)) return sourced;
+  if (JSON.stringify(overrides[iso2]) !== JSON.stringify(sourced)) {
+    log(`Override kept for ${iso2} ${field}; the source now gives ${JSON.stringify(sourced)}`);
+  }
+  return overrides[iso2];
+}
+
+// Moves the staged files into data/. Nothing else in data/ is touched; the only
+// files removed are flags the previous countries.json named and the new one doesn't.
+function publishStaged(countries) {
+  const previousPath = path.join(DATA_DIR, "countries.json");
+  const previous = fs.existsSync(previousPath) ? JSON.parse(fs.readFileSync(previousPath, "utf8")) : [];
+  fs.mkdirSync(path.join(DATA_DIR, "flags"), { recursive: true });
+  for (const file of fs.readdirSync(path.join(STAGING_DIR, "flags"))) {
+    fs.renameSync(path.join(STAGING_DIR, "flags", file), path.join(DATA_DIR, "flags", file));
+  }
+  for (const file of OWNED_FILES) fs.renameSync(path.join(STAGING_DIR, file), path.join(DATA_DIR, file));
+  const current = new Set(countries.map((c) => c.flags.svg));
+  for (const c of previous) {
+    const flag = c.flags?.svg;
+    if (flag && /^data\/flags\/[a-z]{2}\.svg$/.test(flag) && !current.has(flag)) fs.rmSync(path.join(ROOT, flag), { force: true });
+  }
 }
 
 async function download(url, { json = false, asBuffer = false, headers = {} } = {}) {
@@ -478,11 +530,18 @@ async function main() {
     if (!atlas?.objects?.countries) throw new Error("world-atlas file has no countries object");
     // Natural Earth draws French Guiana, Svalbard, Bonaire... inside their parent
     // countries; give them shapes of their own (see split-territories.mjs).
-    log(`Split territory shapes: ${splitTopology(atlas).join(", ")}`);
+    // Kashmir is cut out of each of the two files separately, after simplification (see splitTopology).
+    const added = splitTopology(atlas, { areaCuts: false });
+    const simplified = structuredClone(atlas);
+    log(`Split territory shapes: ${[...added, ...cutDisputedAreas(atlas)].join(", ")}`);
     fs.writeFileSync(path.join(STAGING_DIR, "countries-50m-full.json"), JSON.stringify(atlas));
-    const { before, after } = simplifyTopology(atlas, ATLAS_KEEP_FRACTION);
+    const { before, after } = simplifyTopology(simplified, ATLAS_KEEP_FRACTION);
+    cutDisputedAreas(simplified);
     log(`Simplified world-atlas shapes: ${before} -> ${after} points`);
-    fs.writeFileSync(path.join(STAGING_DIR, "countries-50m.json"), JSON.stringify(atlas));
+    fs.writeFileSync(path.join(STAGING_DIR, "countries-50m.json"), JSON.stringify(simplified));
+    // The globe swaps one file's shapes for the other's by position.
+    const names = (t) => JSON.stringify(t.objects.countries.geometries.map((g) => g.properties.name));
+    if (names(atlas) !== names(simplified)) throw new Error("The simplified and full 50m atlases list different shapes");
 
     // The 10m atlas is not loaded by the app: scripts/build-pages.mjs uses it for the
     // close-up maps of small countries, which the 50m shapes draw as blocks.
@@ -539,7 +598,8 @@ async function main() {
       }
 
       const religionText = profile?.["People and Society"]?.Religions?.text || RELIGION_TEXT_OVERRIDES[iso2];
-      const religions = parseReligions(religionText);
+      governmentType = withOverride(GOVERNMENT_OVERRIDES, iso2, "government type", governmentType);
+      const religions = withOverride(RELIGION_OVERRIDES, iso2, "religion", parseReligions(religionText));
       if (religionText) religionRows.push({ name: c.name, raw: religionText });
       if (religions.length) stats.religion++;
 
@@ -625,8 +685,11 @@ async function main() {
     };
     fs.writeFileSync(path.join(STAGING_DIR, "meta.json"), JSON.stringify(meta, null, 2) + "\n");
 
-    fs.rmSync(DATA_DIR, { recursive: true, force: true });
-    fs.renameSync(STAGING_DIR, DATA_DIR);
+    // Fails the run, before data/ is touched, if a disputed area ended up inside a country.
+    log("Checking disputed areas…");
+    execFileSync(process.execPath, [path.join(ROOT, "scripts/check-disputed.mjs"), `--data=${STAGING_DIR}`], { stdio: "inherit" });
+
+    publishStaged(countries);
 
     log(`\nDone: ${countries.length} countries written to data/ (${meta.updatedAt})`);
     log(`  government type: ${stats.government} (${stats.governmentFromWikidata} from Wikidata)`);

@@ -239,11 +239,13 @@ const FIT_LABELS = () => `<script>
   // it fits (not over another label, dot or the frame edge), or hide the dot.
   const charBoxes = (t) => { const m = t.getScreenCTM(), out = []; for (let i = 0; i < t.getNumberOfChars(); i++) { const e = t.getExtentOfChar(i); if (!e.width) continue; const q = [[e.x, e.y], [e.x + e.width, e.y], [e.x, e.y + e.height], [e.x + e.width, e.y + e.height]].map((a) => new DOMPoint(a[0], a[1]).matrixTransform(m)); out.push({ left: Math.min(...q.map((a) => a.x)), right: Math.max(...q.map((a) => a.x)), top: Math.min(...q.map((a) => a.y)), bottom: Math.max(...q.map((a) => a.y)) }); } return out; };
   const hits = (a, b) => a.left < b.right + 3 && a.right > b.left - 3 && a.top < b.bottom + 3 && a.bottom > b.top - 3;
+  // A name wholly outside the crop does not count: a country name out there goes with its leader, and its dot is then treated as unnamed.
+  notes.forEach((n, i) => { const r = shown(n); if (r && !visible(r)) { n.style.display = "none"; if (leaders[i]) leaders[i].style.display = "none"; } });
   for (const d of dots) {
     if (d.style.display === "none") continue;
     const dr = d.getBoundingClientRect();
     if (!visible(dr)) continue;
-    const next = d.nextElementSibling, own = next && next.matches("text.capname") && shown(next);
+    const next = d.nextElementSibling, ownBox = next && next.matches("text.capname") && shown(next), own = ownBox && visible(ownBox);
     const cx = +d.getAttribute("cx"), cy = +d.getAttribute("cy");
     const pointed = leaders.some((ln, i) => ln.style.display !== "none" && notes[i] && shown(notes[i]) && Math.hypot(+ln.getAttribute("x1") - cx, +ln.getAttribute("y1") - cy) < 1);
     if (own || pointed) continue;
@@ -258,7 +260,11 @@ const FIT_LABELS = () => `<script>
       t.setAttribute("class", "capname"); t.setAttribute("font-size", "9"); t.dataset.added = name; t.textContent = name;
       d.parentNode.insertBefore(t, d.nextSibling);
       const others = texts.concat(notes).filter((o) => shown(o)).flatMap(charBoxes).concat(dots.filter((o) => o !== d && o.style.display !== "none").map((o) => o.getBoundingClientRect()));
-      for (const [x, y, a] of [[cx + 5.5, cy + 2.8, "start"], [cx - 5.5, cy + 2.8, "end"], [cx, cy - 6, "middle"], [cx, cy + 12, "middle"]]) {
+      const spots = [[cx + 5.5, cy + 2.8, "start"], [cx - 5.5, cy + 2.8, "end"], [cx, cy - 6, "middle"], [cx, cy + 12, "middle"]];
+      // A dot inside the frame's margin (Reykjavik at the left edge) leaves none of those room: the name then starts at the margin, above or below.
+      const edge = L + 1 - (dr.left + dr.width / 2);
+      if (edge > 0) for (const dy of [-6, 12, -11, 17]) spots.push([cx + edge / d.getScreenCTM().a, cy + dy, "start"]);
+      for (const [x, y, a] of spots) {
         t.setAttribute("x", x); t.setAttribute("y", y); t.setAttribute("text-anchor", a);
         const mine = charBoxes(t);
         if (mine.every((b) => b.left >= L && b.right <= R && b.top >= T && b.bottom <= B && !others.some((o) => hits(b, o)))) { placed = true; break; }
@@ -369,6 +375,13 @@ export function mapSlide(title, kicker, svg, ocean, view, counter) {
     if (h > vh) { h = vh; w = h * A; }
     if (w > vw) { w = vw; h = w / A; }
     r = { x: Math.min(Math.max(view.cx * vw - w / 2, 0), vw - w), y: Math.min(Math.max(view.cy * vh - h / 2, 0), vh - h), w, h };
+  }
+  // A crop that would cut through the map's inset box leaves the inset out: its edges and title bar would read as stray lines.
+  const inset = /<g class="inset" transform="translate\(([\d.]+) ([\d.]+)\)">[\s\S]*?<rect class="inset-border" width="([\d.]+)" height="([\d.]+)"[^>]*\/>\s*<\/g>/;
+  const box = svg.match(inset);
+  if (box) {
+    const [x, y, w, h] = box.slice(1).map(Number);
+    if (x < r.x || y < r.y || x + w > r.x + r.w || y + h > r.y + r.h) svg = svg.replace(inset, "");
   }
   const cropped = svg.replace(/viewBox="0 0 [\d.]+ [\d.]+"/, `viewBox="${[r.x, r.y, r.w, r.h].map((n) => Math.round(n * 10) / 10).join(" ")}"`);
   const css = `${MAP_BASE}\n.panel{left:${Math.round((W - pw) / 2)}px;width:${pw}px;right:auto;top:${top}px;height:${ph}px;background:${ocean}}`;

@@ -376,6 +376,13 @@ export function mapSlide(title, kicker, svg, ocean, view, counter) {
     if (w > vw) { w = vw; h = w / A; }
     r = { x: Math.min(Math.max(view.cx * vw - w / 2, 0), vw - w), y: Math.min(Math.max(view.cy * vh - h / 2, 0), vh - h), w, h };
   }
+  // A crop that would cut through the map's inset box leaves the inset out: its edges and title bar would read as stray lines.
+  const inset = /<g class="inset" transform="translate\(([\d.]+) ([\d.]+)\)">[\s\S]*?<rect class="inset-border" width="([\d.]+)" height="([\d.]+)"[^>]*\/>\s*<\/g>/;
+  const box = svg.match(inset);
+  if (box) {
+    const [x, y, w, h] = box.slice(1).map(Number);
+    if (x < r.x || y < r.y || x + w > r.x + r.w || y + h > r.y + r.h) svg = svg.replace(inset, "");
+  }
   const cropped = svg.replace(/viewBox="0 0 [\d.]+ [\d.]+"/, `viewBox="${[r.x, r.y, r.w, r.h].map((n) => Math.round(n * 10) / 10).join(" ")}"`);
   const css = `${MAP_BASE}\n.panel{left:${Math.round((W - pw) / 2)}px;width:${pw}px;right:auto;top:${top}px;height:${ph}px;background:${ocean}}`;
   const body = `<div style="position:absolute;left:64px;right:64px;top:140px"><div class="kicker">${esc(kicker)}</div><h1 style="font-size:${twoLines ? 64 : 84}px;margin-top:10px;line-height:1.05">${esc(title)}</h1></div><div class="panel maps-page">${cropped}</div>`;

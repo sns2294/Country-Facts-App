@@ -1,7 +1,7 @@
 // How each map becomes a carousel: slide 1 is the map cropped tight to the 4:5 frame, then zoomed sections where the labels are readable on a phone.
 // Positions are fractions of the map's own viewBox: cx, cy = the centre, w = the width shown (the height follows from the frame's shape).
 // `inset: true` shows the map's inset (the Levant) full-frame, cx, cy and w then being fractions of the inset's own viewBox.
-// `whole: true` shows the whole map (used where cropping would cut an inset or too much of a tall map). Edit here to change a crop.
+// `whole: true` shows the whole map (with `inset`, the whole inset; used where cropping would cut an inset or too much of a tall map). Edit here to change a crop.
 export const VIEWS = {
   europe: { start: { cx: 0.47, cy: 0.5, w: 0.78 }, sections: [
     { name: "Western and Central Europe", cx: 0.43, cy: 0.64, w: 0.44 },
@@ -38,10 +38,10 @@ export const VIEWS = {
     { name: "Canada and Greenland", cx: 0.55, cy: 0.25, w: 0.8 },
     { name: "The United States and Mexico", cx: 0.52, cy: 0.7, w: 0.7 },
   ] },
-  "central-america-caribbean": { start: { cx: 0.536, cy: 0.5, w: 0.927 }, sections: [
+  "central-america-caribbean": { start: { whole: true }, sections: [
     { name: "Central America", cx: 0.27, cy: 0.78, w: 0.55 },
     { name: "Cuba, Jamaica and Hispaniola", cx: 0.56, cy: 0.65, w: 0.5 },
-    { name: "The Lesser Antilles", cx: 0.75, cy: 0.27, w: 0.49 },
+    { name: "The Lesser Antilles", inset: true, whole: true },
   ] },
   "south-america": { start: { whole: true }, sections: [
     { name: "Northern South America", cx: 0.42, cy: 0.24, w: 0.7 },

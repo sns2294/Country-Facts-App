@@ -92,7 +92,7 @@
 {"code":"SWE","fact":"The largest country in Northern Europe by area."},
 {"code":"MLI","fact":"Mali is landlocked, sharing borders with 7 other countries."},
 {"code":"MHL","fact":"The 6th least populous country in the world."},
-{"code":"TON","fact":"The 14th least populous country in the world."},
+{"code":"TON","fact":"Tonga is the only Pacific island nation that was never formally colonized, and it's still a kingdom today.","override":true},
 {"code":"SRB","fact":"Serbia is landlocked, sharing borders with 7 other countries."},
 {"code":"QAT","fact":"Qatar is 4.2 times as crowded as the world average, with about 257 people per km²."},
 {"code":"GRC","fact":"The 3rd largest of the 16 countries in Southern Europe, by area."},

@@ -34,7 +34,7 @@
 {"code":"KGZ","fact":"The least populous country in Central Asia."},
 {"code":"BHR","fact":"The 3rd most densely populated country in the world, with about 2,092 people per km²."},
 {"code":"SAU","fact":"The largest country in the Middle East by area."},
-{"code":"KWT","fact":"Kuwait is 4.5 times as crowded as the world average, with about 273 people per km²."},
+{"code":"KWT","fact":"The Kuwaiti dinar is the world's highest-valued currency unit, with one dinar worth more than 3 US dollars.","override":true},
 {"code":"BRN","fact":"The least populous country in Southeast Asia."},
 {"code":"VNM","fact":"The 16th most populous country in the world."},
 {"code":"MDA","fact":"Moldova is landlocked, sharing borders with 2 other countries."},
